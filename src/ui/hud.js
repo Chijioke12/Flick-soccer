@@ -88,7 +88,9 @@ export function createHudController(scene) {
     tacticsList: document.getElementById('tactics-list'),
 
     modalGameover: document.getElementById('modal-gameover'),
-    gameoverTrophyImg: document.getElementById('gameover-trophy-img'),
+    gameoverTrophyWin: document.getElementById('gameover-trophy-win'),
+    gameoverTrophyLoss: document.getElementById('gameover-trophy-loss'),
+    gameoverTrophyCanvas: document.getElementById('gameover-trophy-canvas'),
     gameoverTitle: document.getElementById('gameover-title'),
     gameoverScore: document.getElementById('gameover-score'),
     gameoverReward: document.getElementById('gameover-reward'),
@@ -120,6 +122,65 @@ export function createHudController(scene) {
     els.skCenter.textContent = center;
     els.skRight.textContent = right;
   }
+
+  function drawFallbackIcon(canvas, isTrophy) {
+    if (!canvas || !canvas.getContext) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.clearRect(0, 0, 44, 44);
+    if (isTrophy) {
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#1e293b';
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath();
+      ctx.arc(11, 16, 6, 0, Math.PI * 2);
+      ctx.arc(33, 16, 6, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillRect(13, 8, 18, 17);
+      ctx.strokeRect(13, 8, 18, 17);
+      ctx.fillRect(19, 25, 6, 7);
+      ctx.strokeRect(19, 25, 6, 7);
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(13, 32, 18, 6);
+      ctx.strokeRect(13, 32, 18, 6);
+    } else {
+      ctx.beginPath();
+      ctx.arc(22, 22, 16, 0, Math.PI * 2);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#1e293b';
+      ctx.stroke();
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.arc(22, 22, 5, 0, Math.PI * 2);
+      ctx.fill();
+      for (let i = 0; i < 5; i++) {
+        const a = -Math.PI / 2 + (i * Math.PI * 2) / 5;
+        ctx.beginPath();
+        ctx.arc(22 + Math.cos(a) * 12, 22 + Math.sin(a) * 12, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  const imageStatus = { winFailed: false, lossFailed: false };
+  if (els.gameoverTrophyWin) {
+    els.gameoverTrophyWin.onerror = () => {
+      imageStatus.winFailed = true;
+    };
+  }
+  if (els.gameoverTrophyLoss) {
+    els.gameoverTrophyLoss.onerror = () => {
+      imageStatus.lossFailed = true;
+    };
+  }
+
+  // Eagerly decode UI sprites so KaiOS app:// never stalls or drops hidden modal images
+  ['./sprites/trophy.png', './sprites/toy_ball.png', './sprites/sticker_fire.png'].forEach((src) => {
+    const img = new Image();
+    img.src = src;
+  });
 
   function showToast(msg, duration = 2000) {
     els.gameToast.textContent = msg;
@@ -846,8 +907,21 @@ export function createHudController(scene) {
       }
       saveProfile(profile);
 
-      els.gameoverTrophyImg.src =
-        isHumanWin || setupState.mode === 'pvp' ? './sprites/trophy.png' : './sprites/toy_ball.png';
+      const showTrophy = isHumanWin || setupState.mode === 'pvp';
+      const failed = showTrophy
+        ? imageStatus.winFailed || (els.gameoverTrophyWin.complete && els.gameoverTrophyWin.naturalWidth === 0)
+        : imageStatus.lossFailed || (els.gameoverTrophyLoss.complete && els.gameoverTrophyLoss.naturalWidth === 0);
+
+      if (failed) {
+        els.gameoverTrophyWin.classList.add('hidden');
+        els.gameoverTrophyLoss.classList.add('hidden');
+        drawFallbackIcon(els.gameoverTrophyCanvas, showTrophy);
+        els.gameoverTrophyCanvas.classList.remove('hidden');
+      } else {
+        els.gameoverTrophyCanvas.classList.add('hidden');
+        els.gameoverTrophyWin.classList.toggle('hidden', !showTrophy);
+        els.gameoverTrophyLoss.classList.toggle('hidden', showTrophy);
+      }
       if (setupState.mode === 'pvp') {
         els.gameoverTitle.textContent = `${winnerTeam === 'left' ? els.nameLeft.textContent : 'Player 2'} Wins!`;
         els.gameoverReward.textContent = `+${pot} Toy Coins | Great Match!`;

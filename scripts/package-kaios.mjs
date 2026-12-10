@@ -137,6 +137,13 @@ if (!fs.existsSync(DIST_DIR)) {
 }
 
 const appFiles = collectFiles(DIST_DIR, DIST_DIR);
+const requiredAssets = ['sprites/trophy.png', 'sprites/toy_ball.png', 'manifest.webapp', 'index.html'];
+for (const req of requiredAssets) {
+  if (!appFiles.some((f) => f.name === req)) {
+    console.error(`Missing required KaiOS asset in dist/: ${req}`);
+    process.exit(1);
+  }
+}
 const applicationZip = buildZipBuffer(appFiles);
 
 const metadataJson = Buffer.from(

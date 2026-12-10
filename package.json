@@ -11,7 +11,6 @@
     "lint": "tsc --noEmit"
   },
   "dependencies": {
-    "phaser": "^4.2.1",
     "vite": "^8.3.0"
   },
   "devDependencies": {

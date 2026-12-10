@@ -37,7 +37,7 @@ export const PHYSICS = {
   minPullDist: 16,
   maxShotSpeed: 980,
   stopSpeedSq: 36,
-  substeps: 8,
+  substeps: 5,
   turnSeconds: 15,
 };
 
@@ -125,9 +125,9 @@ export const QUICK_STICKERS = [
 ];
 
 export const BOT_OPPONENTS = {
-  easy: { name: 'Leo', level: 1, flag: 'br', inaccuracy: 0.24, powerJitter: 0.22, thinkMs: 750 },
-  normal: { name: 'Boris', level: 3, flag: 'fr', inaccuracy: 0.1, powerJitter: 0.1, thinkMs: 650 },
-  pro: { name: 'Kofi', level: 7, flag: 'ng', inaccuracy: 0.03, powerJitter: 0.04, thinkMs: 550 },
+  easy: { name: 'Leo', level: 1, flag: 'br', inaccuracy: 0.24, powerJitter: 0.22, thinkMs: 550 },
+  normal: { name: 'Boris', level: 3, flag: 'fr', inaccuracy: 0.1, powerJitter: 0.1, thinkMs: 450 },
+  pro: { name: 'Kofi', level: 7, flag: 'ng', inaccuracy: 0.03, powerJitter: 0.04, thinkMs: 360 },
 };
 
 export function isKaiOSOrLegacyGecko() {

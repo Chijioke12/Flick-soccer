@@ -8,11 +8,13 @@ const GOALPOSTS = [
 ];
 
 function resolveBodyPair(a, b, restitution, events) {
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
   const minDist = a.radius + b.radius;
-  const distSq = dx * dx + dy * dy;
+  const dx = b.x - a.x;
+  if (dx >= minDist || dx <= -minDist) return;
+  const dy = b.y - a.y;
+  if (dy >= minDist || dy <= -minDist) return;
 
+  const distSq = dx * dx + dy * dy;
   if (distSq >= minDist * minDist) return;
 
   const dist = Math.sqrt(distSq) || 0.0001;
@@ -55,9 +57,12 @@ function resolveBodyPair(a, b, restitution, events) {
 }
 
 function resolvePost(body, post, events) {
-  const dx = body.x - post.x;
-  const dy = body.y - post.y;
   const minDist = body.radius + post.r;
+  const dx = body.x - post.x;
+  if (dx >= minDist || dx <= -minDist) return;
+  const dy = body.y - post.y;
+  if (dy >= minDist || dy <= -minDist) return;
+
   const distSq = dx * dx + dy * dy;
   if (distSq >= minDist * minDist) return;
 
@@ -107,8 +112,9 @@ function resolveWallsAndGoalNets(body, events) {
     const inCornerQuadrant =
       (inLeftZone ? dx < 0 : dx > 0) && (inTopZone ? dy < 0 : dy > 0);
     if (inCornerQuadrant && maxR > 0) {
-      const dist = Math.hypot(dx, dy);
-      if (dist > maxR) {
+      const distSq = dx * dx + dy * dy;
+      if (distSq > maxR * maxR) {
+        const dist = Math.sqrt(distSq) || 0.0001;
         const nx = dx / dist;
         const ny = dy / dist;
         body.x = cx + nx * maxR;
@@ -141,9 +147,9 @@ function resolveWallsAndGoalNets(body, events) {
   }
 
   // Left side: either inside goal mouth or hitting outer wall
-  const insideGoalY = body.y > GT + PHYSICS.postRadius * 0.4 && body.y < GB - PHYSICS.postRadius * 0.4;
-
   if (body.x - r < L) {
+    const insideGoalY =
+      body.y > GT + PHYSICS.postRadius * 0.4 && body.y < GB - PHYSICS.postRadius * 0.4;
     if (!insideGoalY && body.x >= L - r) {
       body.x = L + r;
       if (body.vx < 0) {
@@ -169,6 +175,8 @@ function resolveWallsAndGoalNets(body, events) {
 
   // Right side: either inside goal mouth or hitting outer wall
   if (body.x + r > R) {
+    const insideGoalY =
+      body.y > GT + PHYSICS.postRadius * 0.4 && body.y < GB - PHYSICS.postRadius * 0.4;
     if (!insideGoalY && body.x <= R + r) {
       body.x = R - r;
       if (body.vx > 0) {
@@ -192,9 +200,13 @@ function resolveWallsAndGoalNets(body, events) {
     }
   }
 
-  // Goalpost circular collisions
-  for (let i = 0; i < GOALPOSTS.length; i++) {
-    resolvePost(body, GOALPOSTS[i], events);
+  // Goalpost circular collisions (only when near left or right goal lines)
+  if (body.x < L + 34) {
+    resolvePost(body, GOALPOSTS[0], events);
+    resolvePost(body, GOALPOSTS[1], events);
+  } else if (body.x > R - 34) {
+    resolvePost(body, GOALPOSTS[2], events);
+    resolvePost(body, GOALPOSTS[3], events);
   }
 
   if (events && hitWall > 55) {
@@ -202,25 +214,33 @@ function resolveWallsAndGoalNets(body, events) {
   }
 }
 
-export function stepPhysics(bodies, dtSec, collectEvents = true) {
-  const clampedDt = Math.min(dtSec, 0.035);
-  const subDt = clampedDt / PHYSICS.substeps;
+export function stepPhysics(
+  bodies,
+  dtSec,
+  collectEvents = true,
+  substeps = PHYSICS.substeps,
+  fixedDampPuck = null,
+  fixedDampBall = null
+) {
+  const clampedDt = dtSec > 0.035 ? 0.035 : dtSec;
+  const subDt = clampedDt / substeps;
   const events = collectEvents
     ? { puckHits: 0, wallHits: 0, postHit: false, goalTeam: null }
     : null;
+  const count = bodies.length;
 
-  for (let s = 0; s < PHYSICS.substeps; s++) {
+  for (let s = 0; s < substeps; s++) {
     // Integrate positions
-    for (let i = 0; i < bodies.length; i++) {
+    for (let i = 0; i < count; i++) {
       const b = bodies[i];
       b.x += b.vx * subDt;
       b.y += b.vy * subDt;
     }
 
     // Circle-circle collisions
-    for (let i = 0; i < bodies.length; i++) {
-      for (let j = i + 1; j < bodies.length; j++) {
-        const a = bodies[i];
+    for (let i = 0; i < count; i++) {
+      const a = bodies[i];
+      for (let j = i + 1; j < count; j++) {
         const b = bodies[j];
         const rest =
           a.isBall || b.isBall ? PHYSICS.restitutionPuckBall : PHYSICS.restitutionPuckPuck;
@@ -229,17 +249,23 @@ export function stepPhysics(bodies, dtSec, collectEvents = true) {
     }
 
     // Walls, corners & goal nets
-    for (let i = 0; i < bodies.length; i++) {
+    for (let i = 0; i < count; i++) {
       resolveWallsAndGoalNets(bodies[i], events);
     }
   }
 
-  // Frame-rate independent damping & ball spin
-  const frameScale = clampedDt * 60;
+  // Frame-rate independent damping & goal check
+  const useFixed = fixedDampPuck !== null && fixedDampBall !== null;
+  const frameScale = useFixed ? 1 : clampedDt * 60;
+  const dynDampPuck = useFixed ? fixedDampPuck : Math.pow(PHYSICS.puckDamping, frameScale);
+  const dynDampBall = useFixed ? fixedDampBall : Math.pow(PHYSICS.ballDamping, frameScale);
+
   let anyMoving = false;
-  for (let i = 0; i < bodies.length; i++) {
+  let goalTeam = null;
+
+  for (let i = 0; i < count; i++) {
     const b = bodies[i];
-    const damp = Math.pow(b.isBall ? PHYSICS.ballDamping : PHYSICS.puckDamping, frameScale);
+    const damp = b.isBall ? dynDampBall : dynDampPuck;
     b.vx *= damp;
     b.vy *= damp;
 
@@ -252,49 +278,79 @@ export function stepPhysics(bodies, dtSec, collectEvents = true) {
     }
 
     if (b.isBall) {
-      // Check goal line crossing (ball center past goal line inside goal height)
       if (b.x < PITCH_BOUNDS.left - 5 && b.y > PITCH_BOUNDS.goalTop && b.y < PITCH_BOUNDS.goalBottom) {
+        goalTeam = 'right';
         if (events) events.goalTeam = 'right';
-      } else if (b.x > PITCH_BOUNDS.right + 5 && b.y > PITCH_BOUNDS.goalTop && b.y < PITCH_BOUNDS.goalBottom) {
+      } else if (
+        b.x > PITCH_BOUNDS.right + 5 &&
+        b.y > PITCH_BOUNDS.goalTop &&
+        b.y < PITCH_BOUNDS.goalBottom
+      ) {
+        goalTeam = 'left';
         if (events) events.goalTeam = 'left';
       }
     }
   }
 
-  return { anyMoving, events };
+  return { anyMoving, events, goalTeam };
 }
 
-// Fast headless shot simulator for the AI bot
-export function simulateCandidateShot(bodies, puckIndex, vx, vy, maxFrames = 110) {
-  const clones = bodies.map((b) => ({
-    x: b.x,
-    y: b.y,
-    vx: 0,
-    vy: 0,
-    radius: b.radius,
-    mass: b.mass,
-    isBall: b.isBall,
-    team: b.team,
-  }));
-  clones[puckIndex].vx = vx;
-  clones[puckIndex].vy = vy;
+// Reusable scratch buffer for zero-allocation headless AI simulation on KaiOS
+const SIM_DT = 1 / 30;
+const SIM_DAMP_PUCK = Math.pow(PHYSICS.puckDamping, 2);
+const SIM_DAMP_BALL = Math.pow(PHYSICS.ballDamping, 2);
+const simPool = [];
 
-  const dt = 1 / 60;
+// Fast headless shot simulator for the AI bot (coarse 30Hz, 2 substeps, zero allocations)
+export function simulateCandidateShot(bodies, puckIndex, vx, vy, maxFrames = 26, substeps = 2) {
+  const len = bodies.length;
+  while (simPool.length < len) {
+    simPool.push({ x: 0, y: 0, vx: 0, vy: 0, radius: 24, mass: 2.2, isBall: false, team: null });
+  }
+  simPool.length = len;
+
+  let ballBody = null;
+  for (let i = 0; i < len; i++) {
+    const src = bodies[i];
+    const dst = simPool[i];
+    dst.x = src.x;
+    dst.y = src.y;
+    dst.vx = 0;
+    dst.vy = 0;
+    dst.radius = src.radius;
+    dst.mass = src.mass;
+    dst.isBall = src.isBall;
+    dst.team = src.team;
+    if (dst.isBall) ballBody = dst;
+  }
+
+  simPool[puckIndex].vx = vx;
+  simPool[puckIndex].vy = vy;
+
   for (let f = 0; f < maxFrames; f++) {
-    const { anyMoving, events } = stepPhysics(clones, dt, true);
-    if (events.goalTeam) {
+    const res = stepPhysics(simPool, SIM_DT, false, substeps, SIM_DAMP_PUCK, SIM_DAMP_BALL);
+    if (res.goalTeam) {
       return {
-        goalTeam: events.goalTeam,
-        ball: clones.find((c) => c.isBall),
+        goalTeam: res.goalTeam,
+        ballX: ballBody.x,
+        ballY: ballBody.y,
         frames: f,
       };
     }
-    if (!anyMoving) break;
+    if (!res.anyMoving) {
+      return {
+        goalTeam: null,
+        ballX: ballBody.x,
+        ballY: ballBody.y,
+        frames: f,
+      };
+    }
   }
 
   return {
     goalTeam: null,
-    ball: clones.find((c) => c.isBall),
+    ballX: ballBody.x,
+    ballY: ballBody.y,
     frames: maxFrames,
   };
 }

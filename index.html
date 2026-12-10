@@ -9,12 +9,12 @@
     <title>Toy Flick Soccer</title>
     <meta
       name="description"
-      content="A cartoon toy tabletop flick-soccer game built with Phaser, vanilla JavaScript, and pure CSS, designed natively for KaiOS D-pad and softkeys."
+      content="A cartoon toy tabletop flick-soccer game built with HTML5 Canvas, vanilla JavaScript, and pure CSS, designed natively for KaiOS D-pad and softkeys."
     />
     <meta property="og:title" content="Toy Flick Soccer" />
     <meta
       property="og:description"
-      content="A cartoon toy tabletop flick-soccer game built with Phaser, vanilla JavaScript, and pure CSS, designed natively for KaiOS D-pad and softkeys."
+      content="A cartoon toy tabletop flick-soccer game built with HTML5 Canvas, vanilla JavaScript, and pure CSS, designed natively for KaiOS D-pad and softkeys."
     />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -169,7 +169,9 @@
       <section id="modal-gameover" class="screen-overlay modal-dim hidden" aria-label="Match Result">
         <div class="kai-panel modal-panel center-panel">
           <div id="gameover-trophy" class="trophy-badge">
-            <img id="gameover-trophy-img" class="trophy-img" src="./sprites/trophy.png" alt="Trophy" width="44" height="44" />
+            <img id="gameover-trophy-win" class="trophy-img" src="./sprites/trophy.png" alt="" width="44" height="44" />
+            <img id="gameover-trophy-loss" class="trophy-img hidden" src="./sprites/toy_ball.png" alt="" width="44" height="44" />
+            <canvas id="gameover-trophy-canvas" class="trophy-img hidden" width="44" height="44" aria-hidden="true"></canvas>
           </div>
           <h2 id="gameover-title" class="modal-heading">Victory!</h2>
           <div id="gameover-score" class="gameover-score">2 - 0</div>
@@ -186,7 +188,6 @@
       </footer>
     </div>
 
-    <script src="./vendor/phaser.min.js"></script>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>
