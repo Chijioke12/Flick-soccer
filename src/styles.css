@@ -87,11 +87,12 @@ body {
   border: 2px solid #f59e0b;
 }
 
-.avatar-canvas {
+.avatar-img {
   display: block;
   width: 100%;
   height: 100%;
   border-radius: 4px;
+  object-fit: cover;
 }
 
 .flag-badge {
@@ -243,6 +244,8 @@ body {
   top: 38px;
   left: 0;
   z-index: 40;
+  display: inline-flex;
+  align-items: center;
   background: #ffffff;
   color: #1e293b;
   border: 2px solid #1e293b;
@@ -252,6 +255,13 @@ body {
   font-weight: 800;
   white-space: nowrap;
   box-shadow: 0 2px 0 #1e293b;
+}
+
+.bubble-sticker {
+  width: 16px;
+  height: 16px;
+  margin-right: 4px;
+  display: inline-block;
 }
 
 .speech-bubble-right {
@@ -406,10 +416,11 @@ body {
   min-width: 0;
 }
 
-.title-ball-svg {
-  width: 32px;
-  height: 32px;
+.title-ball-img {
+  width: 30px;
+  height: 30px;
   flex-shrink: 0;
+  display: block;
 }
 
 .title-text-group {
@@ -621,10 +632,30 @@ body {
   font-size: 11px;
 }
 
+.row-with-icon {
+  display: inline-flex;
+  align-items: center;
+}
+
+.sticker-img {
+  width: 18px;
+  height: 18px;
+  margin-right: 6px;
+  display: inline-block;
+  vertical-align: middle;
+}
+
 .trophy-badge {
-  font-size: 32px;
   line-height: 1;
   margin-bottom: 4px;
+  display: flex;
+  justify-content: center;
+}
+
+.trophy-img {
+  width: 44px;
+  height: 44px;
+  display: block;
 }
 
 .gameover-score {

@@ -1,7 +1,6 @@
 export const WORLD_WIDTH = 960;
 export const WORLD_HEIGHT = 540;
 
-// Pitch geometry inside the 960x540 virtual stage
 export const PITCH = {
   x: 136,
   y: 44,
@@ -9,7 +8,7 @@ export const PITCH = {
   height: 452,
   cornerRadius: 24,
   goalDepth: 48,
-  goalHeight: 162, // y from 189 to 351
+  goalHeight: 162,
 };
 
 export const PITCH_BOUNDS = {
@@ -28,7 +27,7 @@ export const PHYSICS = {
   ballRadius: 12,
   puckMass: 2.2,
   ballMass: 0.75,
-  puckDamping: 0.978, // per 60Hz frame
+  puckDamping: 0.978,
   ballDamping: 0.985,
   restitutionPuckPuck: 0.9,
   restitutionPuckBall: 0.94,
@@ -37,100 +36,24 @@ export const PHYSICS = {
   maxPullDist: 112,
   minPullDist: 16,
   maxShotSpeed: 980,
-  stopSpeedSq: 36, // velocity^2 below which bodies snap to rest
+  stopSpeedSq: 36,
   substeps: 8,
   turnSeconds: 15,
 };
 
 export const ARENAS = {
-  golden: {
-    id: 'golden',
-    label: 'Golden Turf',
-    apronBg: '#7a5a12',
-    turfA: '#c6931b',
-    turfB: '#b58415',
-    turfHighlight: '#dfb034',
-    lineColor: '#fff8dc',
-    railLight: '#f1f5f9',
-    railMid: '#94a3b8',
-    railDark: '#475569',
-    bannerTop: ['#c83232', '#17854b', '#c83232'],
-    bannerBottom: ['#eab308', '#1e293b', '#eab308'],
-  },
-  emerald: {
-    id: 'emerald',
-    label: 'Emerald Park',
-    apronBg: '#1b4d24',
-    turfA: '#2ea043',
-    turfB: '#268a38',
-    turfHighlight: '#40b856',
-    lineColor: '#ffffff',
-    railLight: '#f8fafc',
-    railMid: '#94a3b8',
-    railDark: '#334155',
-    bannerTop: ['#2563eb', '#facc15', '#2563eb'],
-    bannerBottom: ['#ef4444', '#ffffff', '#ef4444'],
-  },
-  arcade: {
-    id: 'arcade',
-    label: 'Toy Rink',
-    apronBg: '#1e3a5f',
-    turfA: '#3b82f6',
-    turfB: '#2563eb',
-    turfHighlight: '#60a5fa',
-    lineColor: '#eff6ff',
-    railLight: '#fef3c7',
-    railMid: '#f59e0b',
-    railDark: '#92400e',
-    bannerTop: ['#f97316', '#fde047', '#f97316'],
-    bannerBottom: ['#10b981', '#0f172a', '#10b981'],
-  },
+  golden: { id: 'golden', label: 'Golden Turf' },
+  emerald: { id: 'emerald', label: 'Emerald Park' },
+  arcade: { id: 'arcade', label: 'Toy Rink' },
 };
 
 export const TEAM_KITS = {
-  blue: {
-    id: 'blue',
-    name: 'Royal Star',
-    primary: '#2563eb',
-    dark: '#1d4ed8',
-    light: '#60a5fa',
-    rim: '#e2e8f0',
-    emblem: '#ffffff',
-    glow: 0x38bdf8,
-  },
-  green: {
-    id: 'green',
-    name: 'Forest Star',
-    primary: '#16a34a',
-    dark: '#15803d',
-    light: '#4ade80',
-    rim: '#fef3c7',
-    emblem: '#ffffff',
-    glow: 0x4ade80,
-  },
-  orange: {
-    id: 'orange',
-    name: 'Sunset Star',
-    primary: '#ea580c',
-    dark: '#c2410c',
-    light: '#fb923c',
-    rim: '#fffbeb',
-    emblem: '#ffffff',
-    glow: 0xfb923c,
-  },
-  red: {
-    id: 'red',
-    name: 'Crimson Star',
-    primary: '#e11d48',
-    dark: '#9f1239',
-    light: '#fb7185',
-    rim: '#e2e8f0',
-    emblem: '#ffffff',
-    glow: 0xa7f3d0,
-  },
+  blue: { id: 'blue', name: 'Royal Star', glow: 0x38bdf8 },
+  green: { id: 'green', name: 'Forest Star', glow: 0x4ade80 },
+  orange: { id: 'orange', name: 'Sunset Star', glow: 0xfb923c },
+  red: { id: 'red', name: 'Crimson Star', glow: 0xa7f3d0 },
 };
 
-// Normalized positions on left half of pitch: x in [0..1] (0 = own goal line, 1 = halfway line), y in [-1..1] (0 = center)
 export const FORMATIONS = {
   classic: {
     id: 'classic',
@@ -191,13 +114,46 @@ export const QUICK_CHATS = [
   'Unlucky!',
 ];
 
-export const QUICK_EMOJIS = ['😄', '🔥', '👏', '😲', '⚽', '🏆'];
+// Static PNG cartoon stickers (no Unicode emojis needed on KaiOS)
+export const QUICK_STICKERS = [
+  { id: 'happy', label: 'Happy', icon: './sprites/sticker_happy.png' },
+  { id: 'fire', label: 'On Fire!', icon: './sprites/sticker_fire.png' },
+  { id: 'clap', label: 'Bravo!', icon: './sprites/sticker_clap.png' },
+  { id: 'wow', label: 'Whoa!', icon: './sprites/sticker_wow.png' },
+  { id: 'goal', label: 'Goal!', icon: './sprites/sticker_goal.png' },
+  { id: 'cup', label: 'Champ!', icon: './sprites/sticker_cup.png' },
+];
 
 export const BOT_OPPONENTS = {
   easy: { name: 'Leo', level: 1, flag: 'br', inaccuracy: 0.24, powerJitter: 0.22, thinkMs: 750 },
   normal: { name: 'Boris', level: 3, flag: 'fr', inaccuracy: 0.1, powerJitter: 0.1, thinkMs: 650 },
   pro: { name: 'Kofi', level: 7, flag: 'ng', inaccuracy: 0.03, powerJitter: 0.04, thinkMs: 550 },
 };
+
+export function isKaiOSOrLegacyGecko() {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  if (/KAIOS/i.test(ua)) return true;
+  const ffMatch = ua.match(/Firefox\/(\d+)/i);
+  return !!(ffMatch && Number(ffMatch[1]) < 60);
+}
+
+// Counter-clockwise 90-deg D-pad mapping for 240x320 portrait KaiOS held in landscape:
+// Physical Up -> Left, Down -> Right, Right -> Up, Left -> Down
+export function mapDpadDirection(key, useCCW) {
+  let raw = null;
+  if (key === 'ArrowUp' || key === '2') raw = 'Up';
+  else if (key === 'ArrowDown' || key === '8') raw = 'Down';
+  else if (key === 'ArrowLeft' || key === '4') raw = 'Left';
+  else if (key === 'ArrowRight' || key === '6') raw = 'Right';
+
+  if (!raw || !useCCW) return raw;
+
+  if (raw === 'Up') return 'Left';
+  if (raw === 'Down') return 'Right';
+  if (raw === 'Right') return 'Up';
+  return 'Down';
+}
 
 const STORAGE_KEY = 'toy_flick_soccer_profile_v1';
 
@@ -212,7 +168,7 @@ export function loadProfile() {
     kit: 'blue',
     formation: 'classic',
     muted: false,
-    kaiosMode: 'auto', // 'auto' | 'on' | 'off'
+    dpadMode: isKaiOSOrLegacyGecko() ? 'ccw' : 'standard',
   };
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -227,7 +183,7 @@ export function saveProfile(profile) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
   } catch {
-    // Ignore storage quota errors on restricted devices
+    // Ignore storage errors
   }
 }
 

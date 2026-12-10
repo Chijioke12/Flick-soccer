@@ -1,4 +1,3 @@
-import Phaser from 'phaser';
 import {
   BOT_OPPONENTS,
   FORMATIONS,
@@ -8,16 +7,14 @@ import {
   TEAM_KITS,
   WORLD_HEIGHT,
   WORLD_WIDTH,
+  mapDpadDirection,
 } from './constants.js';
-import {
-  generateArenaTexture,
-  generateBallTexture,
-  generateGlowTexture,
-  generatePuckTexture,
-} from './textures.js';
+import { SPRITE_PATHS } from './textures.js';
 import { stepPhysics } from './physics.js';
 import { computeBotShot } from './ai.js';
 import { soundEngine } from '../audio/soundEngine.js';
+
+const Phaser = window.Phaser;
 
 export class MatchScene extends Phaser.Scene {
   constructor() {
@@ -49,7 +46,8 @@ export class MatchScene extends Phaser.Scene {
     this.kaiSelectedPuckIdx = 0;
     this.kaiAimAngle = 0;
     this.kaiAimPower = 0.72;
-    this.keysHeld = new Set();
+    this.dirsHeld = new Set();
+    this.useCCW = false;
     this.botTimerEvent = null;
   }
 
@@ -57,12 +55,20 @@ export class MatchScene extends Phaser.Scene {
     this.callbacks = callbacks || {};
   }
 
-  create() {
-    generateBallTexture(this);
-    generateGlowTexture(this);
+  setDpadCCW(enabled) {
+    this.useCCW = !!enabled;
+    this.dirsHeld.clear();
+  }
 
-    const arenaTex = generateArenaTexture(this, this.matchConfig.arena);
-    this.arenaSprite = this.add.image(WORLD_WIDTH / 2, WORLD_HEIGHT / 2, arenaTex).setDepth(0);
+  preload() {
+    Object.keys(SPRITE_PATHS).forEach((key) => {
+      this.load.image(key, SPRITE_PATHS[key]);
+    });
+  }
+
+  create() {
+    const arenaKey = `arena_${this.matchConfig.arena}`;
+    this.arenaSprite = this.add.image(WORLD_WIDTH / 2, WORLD_HEIGHT / 2, arenaKey).setDepth(0);
     this.aimGraphics = this.add.graphics().setDepth(15);
 
     this._createEntities();
@@ -79,8 +85,8 @@ export class MatchScene extends Phaser.Scene {
     });
     this.bodies = [];
 
-    const leftTex = generatePuckTexture(this, this.matchConfig.leftKit);
-    const rightTex = generatePuckTexture(this, this.matchConfig.rightKit);
+    const leftTex = `puck_${this.matchConfig.leftKit}`;
+    const rightTex = `puck_${this.matchConfig.rightKit}`;
 
     for (let i = 0; i < 5; i++) {
       const glow = this.add
@@ -147,18 +153,19 @@ export class MatchScene extends Phaser.Scene {
   startMatch(config) {
     this.matchConfig = { ...this.matchConfig, ...config };
     this.scores = { left: 0, right: 0 };
-    this.keysHeld.clear();
+    this.dirsHeld.clear();
 
     if (this.botTimerEvent) {
       this.botTimerEvent.remove(false);
       this.botTimerEvent = null;
     }
 
-    const arenaTex = generateArenaTexture(this, this.matchConfig.arena);
-    this.arenaSprite.setTexture(arenaTex);
+    if (this.arenaSprite) {
+      this.arenaSprite.setTexture(`arena_${this.matchConfig.arena}`);
+    }
 
-    const leftTex = generatePuckTexture(this, this.matchConfig.leftKit);
-    const rightTex = generatePuckTexture(this, this.matchConfig.rightKit);
+    const leftTex = `puck_${this.matchConfig.leftKit}`;
+    const rightTex = `puck_${this.matchConfig.rightKit}`;
     this.bodies.forEach((b) => {
       if (!b.isBall) {
         b.sprite.setTexture(b.team === 'left' ? leftTex : rightTex);
@@ -220,14 +227,14 @@ export class MatchScene extends Phaser.Scene {
     this.prePauseState = this.state;
     this.state = 'PAUSED';
     this.dragState = null;
-    this.keysHeld.clear();
+    this.dirsHeld.clear();
     this.aimGraphics.clear();
   }
 
   resumeMatch() {
     if (this.state !== 'PAUSED') return;
     this.state = this.prePauseState;
-    this.keysHeld.clear();
+    this.dirsHeld.clear();
     if (this.state === 'AIMING' && this._isBotTurn()) {
       this._scheduleBotShot();
     }
@@ -240,7 +247,7 @@ export class MatchScene extends Phaser.Scene {
     }
     this.state = 'IDLE';
     this.dragState = null;
-    this.keysHeld.clear();
+    this.dirsHeld.clear();
     this.aimGraphics.clear();
     this._hideAllGlows();
     this.applyFormationPositions('left');
@@ -332,7 +339,7 @@ export class MatchScene extends Phaser.Scene {
   _enterSimulating() {
     this.state = 'SIMULATING';
     this.dragState = null;
-    this.keysHeld.clear();
+    this.dirsHeld.clear();
     this.aimGraphics.clear();
     this._hideAllGlows();
   }
@@ -428,23 +435,18 @@ export class MatchScene extends Phaser.Scene {
         return;
       }
 
-      if (
-        k === 'ArrowLeft' ||
-        k === 'ArrowRight' ||
-        k === 'ArrowUp' ||
-        k === 'ArrowDown' ||
-        k === '4' ||
-        k === '6' ||
-        k === '2' ||
-        k === '8'
-      ) {
+      const dir = mapDpadDirection(k, this.useCCW);
+      if (dir) {
         ev.preventDefault();
-        this.keysHeld.add(k);
+        this.dirsHeld.add(dir);
       }
     });
 
     window.addEventListener('keyup', (ev) => {
-      this.keysHeld.delete(ev.key);
+      const dir = mapDpadDirection(ev.key, this.useCCW);
+      if (dir) {
+        this.dirsHeld.delete(dir);
+      }
     });
   }
 
@@ -563,19 +565,19 @@ export class MatchScene extends Phaser.Scene {
         const rotSpeed = 2.4 * dt;
         const pwrSpeed = 0.72 * dt;
         let changed = false;
-        if (this.keysHeld.has('ArrowLeft') || this.keysHeld.has('4')) {
+        if (this.dirsHeld.has('Left')) {
           this.kaiAimAngle -= rotSpeed;
           changed = true;
         }
-        if (this.keysHeld.has('ArrowRight') || this.keysHeld.has('6')) {
+        if (this.dirsHeld.has('Right')) {
           this.kaiAimAngle += rotSpeed;
           changed = true;
         }
-        if (this.keysHeld.has('ArrowUp') || this.keysHeld.has('2')) {
+        if (this.dirsHeld.has('Up')) {
           this.kaiAimPower = Math.min(1, this.kaiAimPower + pwrSpeed);
           changed = true;
         }
-        if (this.keysHeld.has('ArrowDown') || this.keysHeld.has('8')) {
+        if (this.dirsHeld.has('Down')) {
           this.kaiAimPower = Math.max(0.25, this.kaiAimPower - pwrSpeed);
           changed = true;
         }

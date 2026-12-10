@@ -111,8 +111,11 @@ function collectFiles(dir, baseDir, out = []) {
     const fullPath = path.join(dir, item.name);
     const relPath = path.relative(baseDir, fullPath).replace(/\\/g, '/');
 
-    // Exclude AI Studio chat attachment screenshots from shipped KaiOS app
-    if (relPath === 'assets/aistudio' || relPath.startsWith('assets/aistudio/')) {
+    // Exclude any AI Studio folder/files from shipped KaiOS app
+    if (
+      item.name.toLowerCase() === 'aistudio' ||
+      relPath.split('/').some((seg) => seg.toLowerCase() === 'aistudio')
+    ) {
       continue;
     }
 

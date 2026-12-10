@@ -24,13 +24,13 @@
   </head>
   <body>
     <div id="app">
-      <!-- Top Scoreboard HUD (compact for 240px KaiOS up to desktop) -->
+      <!-- Top Scoreboard HUD -->
       <header id="hud-bar" class="hud-bar hidden" aria-label="Match Scoreboard">
         <div class="hud-row">
           <!-- Left Player (Home) -->
           <div class="player-side player-left">
             <div class="avatar-wrap">
-              <canvas id="avatar-left" class="avatar-canvas" width="44" height="44"></canvas>
+              <img id="avatar-left" class="avatar-img" src="./sprites/avatar_home.png" alt="Home" width="34" height="34" />
               <span id="flag-left" class="flag-badge" title="Home Flag"></span>
               <span id="bubble-left" class="speech-bubble hidden"></span>
             </div>
@@ -61,7 +61,7 @@
               <span id="level-right" class="player-level">LV 3</span>
             </div>
             <div class="avatar-wrap">
-              <canvas id="avatar-right" class="avatar-canvas" width="44" height="44"></canvas>
+              <img id="avatar-right" class="avatar-img" src="./sprites/avatar_away.png" alt="Away" width="34" height="34" />
               <span id="flag-right" class="flag-badge flag-right" title="Away Flag"></span>
               <span id="bubble-right" class="speech-bubble speech-bubble-right hidden"></span>
             </div>
@@ -83,14 +83,14 @@
       <!-- Phaser Canvas Stage -->
       <main id="game-stage" class="game-stage"></main>
 
-      <!-- Compact In-Match Aim Telemetry Strip (helpful on KaiOS D-pad & portrait) -->
+      <!-- Compact In-Match Aim Telemetry Strip -->
       <div id="aim-strip" class="aim-strip hidden">
         <span id="aim-strip-left">Puck #1</span>
         <span id="aim-strip-mid">Power 72%</span>
-        <span id="aim-strip-right">[0] Switch</span>
+        <span id="aim-strip-right">[0] Switch · [#] Chat</span>
       </div>
 
-      <!-- Toast Message ("You ran out of time", etc.) -->
+      <!-- Toast Message -->
       <div id="game-toast" class="game-toast hidden" role="status"></div>
 
       <!-- Goal Banner -->
@@ -104,14 +104,10 @@
         <div class="kai-panel title-panel">
           <div class="title-top">
             <div class="title-logo-wrap">
-              <svg viewBox="0 0 36 36" class="title-ball-svg" aria-hidden="true">
-                <circle cx="18" cy="18" r="16" fill="#ffffff" stroke="#1e293b" stroke-width="3"/>
-                <polygon points="18,10 24,14.5 22,22 14,22 12,14.5" fill="#1e293b"/>
-                <path d="M18,10 V2 M24,14.5 L33,12 M22,22 L28,31 M14,22 L8,31 M12,14.5 L3,12" stroke="#1e293b" stroke-width="2" stroke-linecap="round"/>
-              </svg>
+              <img src="./sprites/toy_ball.png" class="title-ball-img" alt="Ball" width="30" height="30" />
               <div class="title-text-group">
                 <h1 class="game-title">Toy Flick Soccer</h1>
-                <p class="game-subtitle">KaiOS D-Pad &amp; Touch</p>
+                <p class="game-subtitle">KaiOS Landscape &amp; Touch</p>
               </div>
             </div>
             <div class="coin-pill" title="Toy Coins">
@@ -131,56 +127,58 @@
         <div class="kai-panel modal-panel">
           <h2 class="modal-heading">KaiOS &amp; Touch Controls</h2>
           <div class="controls-list">
-            <div class="ctrl-row"><strong>D-Pad ◄ / ► (4/6)</strong><span>Rotate aim</span></div>
-            <div class="ctrl-row"><strong>D-Pad ▲ / ▼ (2/8)</strong><span>Power up / down</span></div>
+            <div class="ctrl-row"><strong>D-Pad Left / Right</strong><span>Rotate aim</span></div>
+            <div class="ctrl-row"><strong>D-Pad Up / Down</strong><span>Power up / down</span></div>
             <div class="ctrl-row"><strong>OK / Enter (5)</strong><span>Flick puck!</span></div>
             <div class="ctrl-row"><strong>0 / * / Tab</strong><span>Switch puck</span></div>
-            <div class="ctrl-row"><strong>LSK (Left Soft)</strong><span>Menu / Play</span></div>
-            <div class="ctrl-row"><strong>RSK (Right Soft)</strong><span>Tactics &amp; Chat</span></div>
+            <div class="ctrl-row"><strong># / 9</strong><span>Quick Chat / Stickers</span></div>
+            <div class="ctrl-row"><strong>LSK / RSK</strong><span>Menu / Tactics</span></div>
             <div class="ctrl-row"><strong>Touch / Mouse</strong><span>Drag back &amp; release</span></div>
           </div>
         </div>
       </section>
 
-      <!-- In-Game Pause Menu Modal (D-Pad Navigable) -->
+      <!-- In-Game Pause Menu Modal -->
       <section id="modal-menu" class="screen-overlay modal-dim hidden" aria-label="Match Menu">
         <div class="kai-panel modal-panel">
           <h2 class="modal-heading">Match Menu</h2>
           <div class="stats-line">
             <span>Wins: <strong id="stat-wins">0</strong></span>
-            <span>·</span>
+            <span>|</span>
             <span>Goals: <strong id="stat-goals">0</strong></span>
-            <span>·</span>
+            <span>|</span>
             <span>Coins: <strong id="stat-coins">1,200</strong></span>
           </div>
           <div id="menu-list" class="kai-list"></div>
         </div>
       </section>
 
-      <!-- Tactics & Quick Chat Modal (D-Pad Navigable with Left/Right Tabs) -->
+      <!-- Tactics & Quick Chat Modal -->
       <section id="modal-tactics" class="screen-overlay modal-dim hidden" aria-label="Tactics and Chat">
         <div class="kai-panel modal-panel">
           <div class="tab-strip">
             <button id="tab-formation" type="button" class="toy-tab active">Formation</button>
             <button id="tab-chat" type="button" class="toy-tab">Quick Chat</button>
-            <button id="tab-emoji" type="button" class="toy-tab">Emoji</button>
+            <button id="tab-sticker" type="button" class="toy-tab">Stickers</button>
           </div>
           <div id="tactics-list" class="kai-list"></div>
         </div>
       </section>
 
-      <!-- Match Over Modal (D-Pad Navigable) -->
+      <!-- Match Over Modal -->
       <section id="modal-gameover" class="screen-overlay modal-dim hidden" aria-label="Match Result">
         <div class="kai-panel modal-panel center-panel">
-          <div id="gameover-trophy" class="trophy-badge">🏆</div>
+          <div id="gameover-trophy" class="trophy-badge">
+            <img id="gameover-trophy-img" class="trophy-img" src="./sprites/trophy.png" alt="Trophy" width="44" height="44" />
+          </div>
           <h2 id="gameover-title" class="modal-heading">Victory!</h2>
           <div id="gameover-score" class="gameover-score">2 - 0</div>
-          <div id="gameover-reward" class="gameover-reward">+200 Toy Coins · +45 XP</div>
+          <div id="gameover-reward" class="gameover-reward">+200 Toy Coins | +45 XP</div>
           <div id="gameover-list" class="kai-list"></div>
         </div>
       </section>
 
-      <!-- Persistent KaiOS 3-Button Softkey Bar (LSK · CENTER · RSK) -->
+      <!-- Persistent KaiOS 3-Button Softkey Bar -->
       <footer id="softkey-bar" class="softkey-bar" aria-label="Softkeys">
         <button id="sk-left" class="softkey-btn softkey-left" type="button">Play</button>
         <button id="sk-center" class="softkey-btn softkey-center" type="button">OK</button>
@@ -188,6 +186,7 @@
       </footer>
     </div>
 
+    <script src="./vendor/phaser.min.js"></script>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

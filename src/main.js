@@ -1,24 +1,22 @@
-import Phaser from 'phaser';
-import { WORLD_HEIGHT, WORLD_WIDTH } from './game/constants.js';
+import { WORLD_HEIGHT, WORLD_WIDTH, isKaiOSOrLegacyGecko } from './game/constants.js';
 import { MatchScene } from './game/MatchScene.js';
 import { createHudController } from './ui/hud.js';
 
+const Phaser = window.Phaser;
 const matchScene = new MatchScene();
 
-// Mount HUD immediately so menus & softkeys never wait on Phaser/WebGL initialization
+// Mount HUD immediately so menus & softkeys never wait on Phaser boot
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', () => createHudController(matchScene));
 } else {
   createHudController(matchScene);
 }
 
-// Use Canvas2D on KaiOS / older Gecko (Firefox 48) for reliable, fast hardware-independent rendering
-const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
-const isKaiOrLegacyGecko =
-  /KAIOS/i.test(ua) || (/Firefox\/(\d+)/i.test(ua) && Number(ua.match(/Firefox\/(\d+)/i)[1]) < 60);
+// Use Canvas2D on KaiOS / Gecko 48 for maximum performance & zero WebGL driver hangs
+const useCanvas = isKaiOSOrLegacyGecko();
 
 const config = {
-  type: isKaiOrLegacyGecko ? Phaser.CANVAS : Phaser.AUTO,
+  type: useCanvas ? Phaser.CANVAS : Phaser.AUTO,
   parent: 'game-stage',
   width: WORLD_WIDTH,
   height: WORLD_HEIGHT,

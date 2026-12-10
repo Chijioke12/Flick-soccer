@@ -9,12 +9,18 @@ function kaiosCspSafeLegacyPlugin() {
     apply: 'build' as const,
     closeBundle() {
       const distDir = path.resolve(__dirname, 'dist');
+
+      // Remove AI Studio attachment folder from dist so it is never shipped
+      const distAiStudio = path.join(distDir, 'assets', 'aistudio');
+      if (fs.existsSync(distAiStudio)) {
+        fs.rmSync(distAiStudio, {recursive: true, force: true});
+      }
+
       const indexPath = path.join(distDir, 'index.html');
       if (!fs.existsSync(indexPath)) return;
 
       let html = fs.readFileSync(indexPath, 'utf8');
 
-      // Find the legacy entry script path emitted by @vitejs/plugin-legacy
       const entryMatch = html.match(
         /<script\b[^>]*id=["']vite-legacy-entry["'][^>]*data-src=["']([^"']+)["'][^>]*>[\s\S]*?<\/script>/i
       );
@@ -26,7 +32,6 @@ function kaiosCspSafeLegacyPlugin() {
         const entrySrc = entryMatch[1];
         const polyfillSrc = polyfillMatch[1];
 
-        // Emit external legacy bootstrap JS so KaiOS app:// CSP ('self') never blocks System.import
         const bootFileRel = './assets/legacy-boot.js';
         const bootFileAbs = path.join(distDir, 'assets', 'legacy-boot.js');
         fs.mkdirSync(path.dirname(bootFileAbs), {recursive: true});
@@ -36,11 +41,7 @@ function kaiosCspSafeLegacyPlugin() {
           'utf8'
         );
 
-        // Strip inline Safari-10 nomodule script & inline legacy entry script
-        html = html.replace(
-          /<script\s+nomodule>[\s\S]*?<\/script>\s*/gi,
-          ''
-        );
+        html = html.replace(/<script\s+nomodule>[\s\S]*?<\/script>\s*/gi, '');
         html = html.replace(polyfillMatch[0], `<script nomodule src="${polyfillSrc}"></script>`);
         html = html.replace(entryMatch[0], `<script nomodule src="${bootFileRel}"></script>`);
 

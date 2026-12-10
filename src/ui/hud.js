@@ -3,13 +3,15 @@ import {
   BOT_OPPONENTS,
   FORMATIONS,
   QUICK_CHATS,
-  QUICK_EMOJIS,
+  QUICK_STICKERS,
   TEAM_KITS,
   getLevelFromXp,
   loadProfile,
+  mapDpadDirection,
   saveProfile,
 } from '../game/constants.js';
-import { drawAvatarPortrait, renderFlagBadge } from '../game/textures.js';
+import { renderFlagBadge } from '../game/textures.js';
+import { scrollIntoViewCustom } from './scroll.js';
 import { soundEngine } from '../audio/soundEngine.js';
 
 const PRESET_NAMES = ['Guest_2168', 'Striker', 'Ace_99', 'Turbo', 'Captain'];
@@ -29,10 +31,15 @@ const GOAL_OPTS = [
 ];
 const ARENA_OPTS = Object.values(ARENAS).map((a) => ({ val: a.id, label: a.label }));
 const KIT_OPTS = ['blue', 'green', 'orange'].map((k) => ({ val: k, label: TEAM_KITS[k].name }));
+const DPAD_OPTS = [
+  { val: 'ccw', label: 'CCW (KaiOS)' },
+  { val: 'standard', label: 'Standard' },
+];
 
 export function createHudController(scene) {
   const profile = loadProfile();
   soundEngine.setMuted(profile.muted);
+  scene.setDpadCCW(profile.dpadMode === 'ccw');
 
   const els = {
     hudBar: document.getElementById('hud-bar'),
@@ -46,8 +53,6 @@ export function createHudController(scene) {
     goalTitle: document.getElementById('goal-banner-title'),
     goalSub: document.getElementById('goal-banner-sub'),
 
-    avatarLeft: document.getElementById('avatar-left'),
-    avatarRight: document.getElementById('avatar-right'),
     flagLeft: document.getElementById('flag-left'),
     flagRight: document.getElementById('flag-right'),
     bubbleLeft: document.getElementById('bubble-left'),
@@ -79,11 +84,11 @@ export function createHudController(scene) {
     modalTactics: document.getElementById('modal-tactics'),
     tabFormation: document.getElementById('tab-formation'),
     tabChat: document.getElementById('tab-chat'),
-    tabEmoji: document.getElementById('tab-emoji'),
+    tabSticker: document.getElementById('tab-sticker'),
     tacticsList: document.getElementById('tactics-list'),
 
     modalGameover: document.getElementById('modal-gameover'),
-    gameoverTrophy: document.getElementById('gameover-trophy'),
+    gameoverTrophyImg: document.getElementById('gameover-trophy-img'),
     gameoverTitle: document.getElementById('gameover-title'),
     gameoverScore: document.getElementById('gameover-score'),
     gameoverReward: document.getElementById('gameover-reward'),
@@ -96,7 +101,7 @@ export function createHudController(scene) {
 
   let activeScreen = 'TITLE'; // TITLE | CONTROLS | MATCH | MENU | TACTICS | GAMEOVER
   let focusIndex = 0;
-  let tacticsTab = 'formation'; // formation | chat | emoji
+  let tacticsTab = 'formation'; // formation | chat | sticker
 
   const setupState = {
     mode: 'ai',
@@ -125,9 +130,21 @@ export function createHudController(scene) {
     }, duration);
   }
 
-  function showSpeechBubble(side, text) {
+  function showSpeechBubble(side, text, iconPath = null) {
     const el = side === 'left' ? els.bubbleLeft : els.bubbleRight;
-    el.textContent = text;
+    el.innerHTML = '';
+    if (iconPath) {
+      const img = document.createElement('img');
+      img.src = iconPath;
+      img.alt = text || 'Sticker';
+      img.className = 'bubble-sticker';
+      el.appendChild(img);
+    }
+    if (text) {
+      const span = document.createElement('span');
+      span.textContent = text;
+      el.appendChild(span);
+    }
     el.classList.remove('hidden');
     clearTimeout(bubbleTimers[side]);
     bubbleTimers[side] = setTimeout(() => {
@@ -143,18 +160,6 @@ export function createHudController(scene) {
 
   function getOptionLabel(opts, val) {
     return opts.find((o) => o.val === val)?.label || String(val);
-  }
-
-  function scrollFocusedIntoView(container) {
-    const focused = container.querySelector('.kai-row.focused');
-    if (!focused) return;
-    const top = focused.offsetTop;
-    const bottom = top + focused.offsetHeight;
-    if (top < container.scrollTop) {
-      container.scrollTop = top;
-    } else if (bottom > container.scrollTop + container.clientHeight) {
-      container.scrollTop = bottom - container.clientHeight;
-    }
   }
 
   /* =========================================================
@@ -213,6 +218,16 @@ export function createHudController(scene) {
         },
       },
       {
+        id: 'dpad',
+        label: 'D-Pad',
+        value: getOptionLabel(DPAD_OPTS, profile.dpadMode),
+        onCycle: (d) => {
+          profile.dpadMode = cycleOption(DPAD_OPTS, profile.dpadMode, d);
+          scene.setDpadCCW(profile.dpadMode === 'ccw');
+          saveProfile(profile);
+        },
+      },
+      {
         id: 'name',
         label: 'Player Name',
         value: PRESET_NAMES[setupState.nameIdx],
@@ -242,8 +257,8 @@ export function createHudController(scene) {
       if (row.primary) {
         btn.textContent = row.label;
       } else {
-        const arrowL = row.onCycle ? '<span class="arrow-chip">◄</span>' : '';
-        const arrowR = row.onCycle ? '<span class="arrow-chip">►</span>' : '';
+        const arrowL = row.onCycle ? '<span class="arrow-chip">&lt; </span>' : '';
+        const arrowR = row.onCycle ? '<span class="arrow-chip"> &gt;</span>' : '';
         btn.innerHTML = `<span class="row-label">${row.label}</span><span class="row-val">${arrowL}${row.value}${arrowR}</span>`;
       }
 
@@ -263,7 +278,8 @@ export function createHudController(scene) {
       els.setupList.appendChild(btn);
     });
 
-    scrollFocusedIntoView(els.setupList);
+    const focusedEl = els.setupList.querySelector('.kai-row.focused');
+    scrollIntoViewCustom(els.setupList, focusedEl);
     setSoftkeys(
       'Play',
       focusIndex === 0 ? 'Kick Off' : 'Change',
@@ -285,6 +301,15 @@ export function createHudController(scene) {
           soundEngine.setMuted(profile.muted);
           saveProfile(profile);
           if (!profile.muted) soundEngine.playSelect();
+          renderMenuList();
+        },
+      },
+      {
+        label: `D-Pad: ${getOptionLabel(DPAD_OPTS, profile.dpadMode)}`,
+        action: () => {
+          profile.dpadMode = profile.dpadMode === 'ccw' ? 'standard' : 'ccw';
+          scene.setDpadCCW(profile.dpadMode === 'ccw');
+          saveProfile(profile);
           renderMenuList();
         },
       },
@@ -311,20 +336,20 @@ export function createHudController(scene) {
       });
       els.menuList.appendChild(btn);
     });
-    scrollFocusedIntoView(els.menuList);
+    scrollIntoViewCustom(els.menuList, els.menuList.querySelector('.kai-row.focused'));
     setSoftkeys('Resume', 'Select', 'Quit');
   }
 
   function renderTacticsList() {
     els.tabFormation.classList.toggle('active', tacticsTab === 'formation');
     els.tabChat.classList.toggle('active', tacticsTab === 'chat');
-    els.tabEmoji.classList.toggle('active', tacticsTab === 'emoji');
+    els.tabSticker.classList.toggle('active', tacticsTab === 'sticker');
 
     let items = [];
     if (tacticsTab === 'formation') {
       items = Object.values(FORMATIONS).map((form) => ({
         label: form.name,
-        value: form.code + (profile.formation === form.id ? ' ✓' : ''),
+        value: profile.formation === form.id ? `${form.code} [ON]` : form.code,
         action: () => {
           profile.formation = form.id;
           saveProfile(profile);
@@ -346,12 +371,13 @@ export function createHudController(scene) {
         },
       }));
     } else {
-      items = QUICK_EMOJIS.map((emoji) => ({
-        label: `${emoji} Reaction`,
-        value: 'Pop',
+      items = QUICK_STICKERS.map((sticker) => ({
+        label: sticker.label,
+        icon: sticker.icon,
+        value: 'Send',
         action: () => {
           closeTacticsModal();
-          showSpeechBubble('left', emoji);
+          showSpeechBubble('left', sticker.label, sticker.icon);
         },
       }));
     }
@@ -363,7 +389,26 @@ export function createHudController(scene) {
       btn.type = 'button';
       btn.className = 'kai-row';
       if (idx === focusIndex) btn.classList.add('focused');
-      btn.innerHTML = `<span class="row-label">${item.label}</span><span class="row-val">${item.value}</span>`;
+
+      const leftSpan = document.createElement('span');
+      leftSpan.className = 'row-label row-with-icon';
+      if (item.icon) {
+        const img = document.createElement('img');
+        img.src = item.icon;
+        img.alt = item.label;
+        img.className = 'sticker-img';
+        leftSpan.appendChild(img);
+      }
+      const txt = document.createElement('span');
+      txt.textContent = item.label;
+      leftSpan.appendChild(txt);
+
+      const rightSpan = document.createElement('span');
+      rightSpan.className = 'row-val';
+      rightSpan.textContent = item.value;
+
+      btn.appendChild(leftSpan);
+      btn.appendChild(rightSpan);
       btn.addEventListener('click', () => {
         soundEngine.playSelect();
         focusIndex = idx;
@@ -371,7 +416,7 @@ export function createHudController(scene) {
       });
       els.tacticsList.appendChild(btn);
     });
-    scrollFocusedIntoView(els.tacticsList);
+    scrollIntoViewCustom(els.tacticsList, els.tacticsList.querySelector('.kai-row.focused'));
     setSoftkeys('Back', tacticsTab === 'formation' ? 'Apply' : 'Send', 'Next Tab');
   }
 
@@ -437,8 +482,6 @@ export function createHudController(scene) {
     els.scoreRight.textContent = '0';
     els.potAmount.textContent = String(pot);
 
-    drawAvatarPortrait(els.avatarLeft, 'home', setupState.kit);
-    drawAvatarPortrait(els.avatarRight, 'away', 'red');
     renderFlagBadge(els.flagLeft, 'ng');
     renderFlagBadge(els.flagRight, setupState.mode === 'ai' ? bot.flag : 'br');
 
@@ -512,9 +555,6 @@ export function createHudController(scene) {
     els.screenTitle.classList.remove('hidden');
   }
 
-  /* =========================================================
-     SOFTKEY CLICK HANDLERS (works on touch/mouse + simulator)
-     ========================================================= */
   function handleSoftLeft() {
     soundEngine.init();
     if (activeScreen === 'TITLE') {
@@ -578,7 +618,7 @@ export function createHudController(scene) {
       returnToTitle();
     } else if (activeScreen === 'TACTICS') {
       soundEngine.playSelect();
-      const order = ['formation', 'chat', 'emoji'];
+      const order = ['formation', 'chat', 'sticker'];
       tacticsTab = order[(order.indexOf(tacticsTab) + 1) % order.length];
       focusIndex = 0;
       renderTacticsList();
@@ -602,24 +642,22 @@ export function createHudController(scene) {
     focusIndex = 0;
     renderTacticsList();
   });
-  els.tabEmoji.addEventListener('click', () => {
-    tacticsTab = 'emoji';
+  els.tabSticker.addEventListener('click', () => {
+    tacticsTab = 'sticker';
     focusIndex = 0;
     renderTacticsList();
   });
 
-  // Clicking the aim strip right label switches puck on touch too
   els.aimRight.addEventListener('click', () => {
     if (activeScreen === 'MATCH') scene.cyclePuckFromUI(1);
   });
 
   /* =========================================================
-     GLOBAL KAIOS HARDWARE KEY HANDLER (SoftLeft / SoftRight / D-Pad / OK / Backspace)
+     GLOBAL KAIOS HARDWARE KEY HANDLER (With CCW Landscape D-Pad Mapping)
      ========================================================= */
   window.addEventListener('keydown', (e) => {
     const k = e.key;
 
-    // KaiOS SoftLeft & SoftRight (plus F1/F2 fallback for desktop browser testing)
     if (k === 'SoftLeft' || k === 'F1') {
       e.preventDefault();
       handleSoftLeft();
@@ -631,7 +669,6 @@ export function createHudController(scene) {
       return;
     }
 
-    // Backspace / Escape closes modals cleanly without exiting KaiOS app
     if (k === 'Backspace' || k === 'Escape') {
       e.preventDefault();
       if (activeScreen === 'CONTROLS') closeControlsModal();
@@ -641,24 +678,23 @@ export function createHudController(scene) {
       return;
     }
 
-    // Quick Chat shortcut (# or 9) during match
     if (activeScreen === 'MATCH' && (k === '#' || k === '9')) {
       e.preventDefault();
       openTacticsModal('chat');
       return;
     }
 
-    // When in any menu/modal screen, handle D-pad navigation
     if (activeScreen !== 'MATCH') {
-      if (k === 'ArrowUp' || k === '2') {
+      const dir = mapDpadDirection(k, profile.dpadMode === 'ccw');
+      if (dir === 'Up') {
         e.preventDefault();
         soundEngine.playSelect();
         focusIndex -= 1;
         if (activeScreen === 'TITLE') {
-          if (focusIndex < 0) focusIndex = 7;
+          if (focusIndex < 0) focusIndex = 8;
           renderSetupList();
         } else if (activeScreen === 'MENU') {
-          if (focusIndex < 0) focusIndex = 4;
+          if (focusIndex < 0) focusIndex = 5;
           renderMenuList();
         } else if (activeScreen === 'TACTICS') {
           const count = els.tacticsList.children.length;
@@ -668,15 +704,15 @@ export function createHudController(scene) {
           if (focusIndex < 0) focusIndex = 1;
           renderGameoverList();
         }
-      } else if (k === 'ArrowDown' || k === '8') {
+      } else if (dir === 'Down') {
         e.preventDefault();
         soundEngine.playSelect();
         focusIndex += 1;
         if (activeScreen === 'TITLE') {
-          if (focusIndex > 7) focusIndex = 0;
+          if (focusIndex > 8) focusIndex = 0;
           renderSetupList();
         } else if (activeScreen === 'MENU') {
-          if (focusIndex > 4) focusIndex = 0;
+          if (focusIndex > 5) focusIndex = 0;
           renderMenuList();
         } else if (activeScreen === 'TACTICS') {
           const count = els.tacticsList.children.length;
@@ -686,26 +722,31 @@ export function createHudController(scene) {
           if (focusIndex > 1) focusIndex = 0;
           renderGameoverList();
         }
-      } else if (k === 'ArrowLeft' || k === 'ArrowRight' || k === '4' || k === '6') {
+      } else if (dir === 'Left' || dir === 'Right') {
         e.preventDefault();
-        const dir = k === 'ArrowLeft' || k === '4' ? -1 : 1;
+        const step = dir === 'Left' ? -1 : 1;
         if (activeScreen === 'TITLE') {
-          const idOrder = ['start', 'mode', 'diff', 'goals', 'arena', 'kit', 'name', 'controls'];
+          const idOrder = ['start', 'mode', 'diff', 'goals', 'arena', 'kit', 'dpad', 'name', 'controls'];
           const rowId = idOrder[focusIndex];
-          if (rowId === 'mode') setupState.mode = cycleOption(MODE_OPTS, setupState.mode, dir);
+          if (rowId === 'mode') setupState.mode = cycleOption(MODE_OPTS, setupState.mode, step);
           else if (rowId === 'diff' && setupState.mode === 'ai')
-            setupState.difficulty = cycleOption(DIFF_OPTS, setupState.difficulty, dir);
+            setupState.difficulty = cycleOption(DIFF_OPTS, setupState.difficulty, step);
           else if (rowId === 'goals')
-            setupState.goalsToWin = cycleOption(GOAL_OPTS, setupState.goalsToWin, dir);
-          else if (rowId === 'arena') setupState.arena = cycleOption(ARENA_OPTS, setupState.arena, dir);
-          else if (rowId === 'kit') setupState.kit = cycleOption(KIT_OPTS, setupState.kit, dir);
-          else if (rowId === 'name')
-            setupState.nameIdx = (setupState.nameIdx + dir + PRESET_NAMES.length) % PRESET_NAMES.length;
+            setupState.goalsToWin = cycleOption(GOAL_OPTS, setupState.goalsToWin, step);
+          else if (rowId === 'arena') setupState.arena = cycleOption(ARENA_OPTS, setupState.arena, step);
+          else if (rowId === 'kit') setupState.kit = cycleOption(KIT_OPTS, setupState.kit, step);
+          else if (rowId === 'dpad') {
+            profile.dpadMode = cycleOption(DPAD_OPTS, profile.dpadMode, step);
+            scene.setDpadCCW(profile.dpadMode === 'ccw');
+            saveProfile(profile);
+          } else if (rowId === 'name') {
+            setupState.nameIdx = (setupState.nameIdx + step + PRESET_NAMES.length) % PRESET_NAMES.length;
+          }
           soundEngine.playSelect();
           renderSetupList();
         } else if (activeScreen === 'TACTICS') {
-          const order = ['formation', 'chat', 'emoji'];
-          tacticsTab = order[(order.indexOf(tacticsTab) + dir + order.length) % order.length];
+          const order = ['formation', 'chat', 'sticker'];
+          tacticsTab = order[(order.indexOf(tacticsTab) + step + order.length) % order.length];
           focusIndex = 0;
           soundEngine.playSelect();
           renderTacticsList();
@@ -717,10 +758,8 @@ export function createHudController(scene) {
     }
   });
 
-  // Initial render of Title Setup Screen
   renderSetupList();
 
-  // Wire MatchScene callbacks
   scene.setCallbacks({
     isModalOpen() {
       return activeScreen !== 'MATCH';
@@ -788,7 +827,11 @@ export function createHudController(scene) {
       }, 1500);
 
       if (setupState.mode === 'ai' && Math.random() < 0.7) {
-        showSpeechBubble('right', scoringTeam === 'right' ? '🔥' : 'Nice shot!');
+        if (scoringTeam === 'right') {
+          showSpeechBubble('right', 'On Fire!', './sprites/sticker_fire.png');
+        } else {
+          showSpeechBubble('right', 'Nice shot!');
+        }
       }
     },
     onMatchOver(winnerTeam, scores) {
@@ -803,16 +846,17 @@ export function createHudController(scene) {
       }
       saveProfile(profile);
 
-      els.gameoverTrophy.textContent = isHumanWin || setupState.mode === 'pvp' ? '🏆' : '⚽';
+      els.gameoverTrophyImg.src =
+        isHumanWin || setupState.mode === 'pvp' ? './sprites/trophy.png' : './sprites/toy_ball.png';
       if (setupState.mode === 'pvp') {
         els.gameoverTitle.textContent = `${winnerTeam === 'left' ? els.nameLeft.textContent : 'Player 2'} Wins!`;
-        els.gameoverReward.textContent = `+${pot} Toy Coins · Great Match!`;
+        els.gameoverReward.textContent = `+${pot} Toy Coins | Great Match!`;
       } else if (isHumanWin) {
         els.gameoverTitle.textContent = 'Victory!';
-        els.gameoverReward.textContent = `+${pot} Toy Coins · +45 XP`;
+        els.gameoverReward.textContent = `+${pot} Toy Coins | +45 XP`;
       } else {
         els.gameoverTitle.textContent = `${els.nameRight.textContent} Wins!`;
-        els.gameoverReward.textContent = '+15 XP · Try Again!';
+        els.gameoverReward.textContent = '+15 XP | Try Again!';
       }
       els.gameoverScore.textContent = `${scores.left} - ${scores.right}`;
 
