@@ -1,0 +1,29 @@
+{
+  "version": "1.0.0",
+  "name": "Toy Flick Soccer",
+  "subtitle": "Tabletop Cap Football",
+  "description": "A cartoon toy tabletop flick-soccer game built with Phaser, designed for KaiOS D-pad and softkeys.",
+  "type": "web",
+  "origin": "app://toyflicksoccer.kaios",
+  "launch_path": "/index.html",
+  "fullscreen": true,
+  "orientation": ["landscape"],
+  "icons": {
+    "56": "/icons/icon-56.png",
+    "112": "/icons/icon-112.png",
+    "128": "/icons/icon-128.png",
+    "256": "/icons/icon-256.png"
+  },
+  "developer": {
+    "name": "Toy Flick Studio",
+    "url": "https://toyflicksoccer.app"
+  },
+  "default_locale": "en-US",
+  "locales": {
+    "en-US": {
+      "name": "Toy Flick Soccer",
+      "subtitle": "Tabletop Cap Football",
+      "description": "A cartoon toy tabletop flick-soccer game built with Phaser, designed for KaiOS D-pad and softkeys."
+    }
+  }
+}

@@ -1,17 +1,24 @@
+import legacy from '@vitejs/plugin-legacy';
 import path from 'path';
 import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
-    plugins: [],
+    base: './',
+    plugins: [
+      legacy({
+        targets: ['firefox >= 48'],
+        modernPolyfills: true,
+        renderLegacyChunks: true,
+      }),
+    ],
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),
       },
     },
     build: {
-      target: 'es2018',
-      minify: 'esbuild' as const,
+      minify: 'terser' as const,
     },
     server: {
       hmr: process.env.DISABLE_HMR !== 'true',
