@@ -459,10 +459,10 @@ body {
 /* Scrollable D-Pad List */
 .kai-list {
   flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 5px;
   padding-right: 2px;
 }
 
@@ -470,10 +470,10 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
   width: 100%;
   min-height: 34px;
   padding: 5px 9px;
+  margin-bottom: 5px;
   border-radius: 9px;
   border: 2px solid #cbd5e1;
   background: #f1f5f9;
@@ -484,6 +484,10 @@ body {
   cursor: pointer;
   text-align: left;
   flex-shrink: 0;
+}
+
+.kai-row:last-child {
+  margin-bottom: 0;
 }
 
 .kai-row.focused {
@@ -649,11 +653,10 @@ body {
   z-index: 70;
   background: linear-gradient(180deg, #334155 0%, #0f172a 100%);
   border-top: 2px solid #475569;
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  display: flex;
   align-items: center;
+  justify-content: space-between;
   padding: 0 6px;
-  gap: 4px;
 }
 
 .softkey-btn {
@@ -671,11 +674,13 @@ body {
 }
 
 .softkey-left {
+  flex: 1 1 0;
   text-align: left;
   color: #bef264;
 }
 
 .softkey-center {
+  flex: 0 0 auto;
   text-align: center;
   text-transform: uppercase;
   font-size: 12px;
@@ -685,6 +690,7 @@ body {
 }
 
 .softkey-right {
+  flex: 1 1 0;
   text-align: right;
   color: #bae6fd;
 }
@@ -728,17 +734,18 @@ body {
     bottom: 26px;
   }
   .kai-panel {
-    padding: 7px;
+    height: 100%;
+    padding: 6px;
     border-width: 2px;
     border-radius: 10px;
   }
   .title-top {
-    padding-bottom: 5px;
-    margin-bottom: 5px;
+    padding-bottom: 4px;
+    margin-bottom: 4px;
   }
   .title-ball-svg {
-    width: 24px;
-    height: 24px;
+    width: 22px;
+    height: 22px;
   }
   .game-title {
     font-size: 14px;
@@ -751,8 +758,9 @@ body {
     padding: 2px 5px;
   }
   .kai-row {
-    min-height: 27px;
+    min-height: 26px;
     padding: 3px 7px;
+    margin-bottom: 4px;
     font-size: 11px;
     border-radius: 7px;
   }

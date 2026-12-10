@@ -147,8 +147,13 @@ export function createHudController(scene) {
 
   function scrollFocusedIntoView(container) {
     const focused = container.querySelector('.kai-row.focused');
-    if (focused && focused.scrollIntoView) {
-      focused.scrollIntoView({ block: 'nearest' });
+    if (!focused) return;
+    const top = focused.offsetTop;
+    const bottom = top + focused.offsetHeight;
+    if (top < container.scrollTop) {
+      container.scrollTop = top;
+    } else if (bottom > container.scrollTop + container.clientHeight) {
+      container.scrollTop = bottom - container.clientHeight;
     }
   }
 
