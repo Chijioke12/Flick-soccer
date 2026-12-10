@@ -36,7 +36,7 @@ export class MatchScene extends Phaser.Scene {
 
     this.state = 'IDLE'; // IDLE | AIMING | SIMULATING | GOAL_CELEBRATION | PAUSED | GAME_OVER
     this.prePauseState = 'AIMING';
-    this.currentTurn = 'left'; // 'left' | 'right'
+    this.currentTurn = 'left';
     this.scores = { left: 0, right: 0 };
     this.turnTimer = PHYSICS.turnSeconds;
     this.lastTickSecond = -1;
@@ -46,7 +46,6 @@ export class MatchScene extends Phaser.Scene {
     this.aimGraphics = null;
     this.dragState = null;
 
-    // KaiOS D-pad / keyboard aiming state
     this.kaiSelectedPuckIdx = 0;
     this.kaiAimAngle = 0;
     this.kaiAimPower = 0.72;
@@ -64,19 +63,16 @@ export class MatchScene extends Phaser.Scene {
 
     const arenaTex = generateArenaTexture(this, this.matchConfig.arena);
     this.arenaSprite = this.add.image(WORLD_WIDTH / 2, WORLD_HEIGHT / 2, arenaTex).setDepth(0);
-
     this.aimGraphics = this.add.graphics().setDepth(15);
 
     this._createEntities();
     this._setupPointerInput();
     this._setupKeyboardInput();
 
-    // Render initial preview formation behind title screen
     this.applyFormationPositions('left');
   }
 
   _createEntities() {
-    // Clean up any existing sprites
     this.bodies.forEach((b) => {
       if (b.glowSprite) b.glowSprite.destroy();
       if (b.sprite) b.sprite.destroy();
@@ -86,7 +82,6 @@ export class MatchScene extends Phaser.Scene {
     const leftTex = generatePuckTexture(this, this.matchConfig.leftKit);
     const rightTex = generatePuckTexture(this, this.matchConfig.rightKit);
 
-    // 5 Left Team Pucks
     for (let i = 0; i < 5; i++) {
       const glow = this.add
         .image(0, 0, 'turn_glow')
@@ -110,7 +105,6 @@ export class MatchScene extends Phaser.Scene {
       });
     }
 
-    // 5 Right Team Pucks
     for (let i = 0; i < 5; i++) {
       const glow = this.add
         .image(0, 0, 'turn_glow')
@@ -134,7 +128,6 @@ export class MatchScene extends Phaser.Scene {
       });
     }
 
-    // Toy Soccer Ball
     const ballSprite = this.add.image(PITCH_BOUNDS.centerX, PITCH_BOUNDS.centerY, 'toy_ball').setDepth(12);
     this.bodies.push({
       id: 'BALL',
@@ -154,13 +147,13 @@ export class MatchScene extends Phaser.Scene {
   startMatch(config) {
     this.matchConfig = { ...this.matchConfig, ...config };
     this.scores = { left: 0, right: 0 };
+    this.keysHeld.clear();
 
     if (this.botTimerEvent) {
       this.botTimerEvent.remove(false);
       this.botTimerEvent = null;
     }
 
-    // Update arena & puck textures if user changed stadium or kit
     const arenaTex = generateArenaTexture(this, this.matchConfig.arena);
     this.arenaSprite.setTexture(arenaTex);
 
@@ -174,6 +167,7 @@ export class MatchScene extends Phaser.Scene {
       }
     });
 
+    this.scale.refresh();
     this.applyFormationPositions('left');
     this._beginTurn('left');
     soundEngine.playWhistle();
@@ -212,7 +206,6 @@ export class MatchScene extends Phaser.Scene {
       if (b.glowSprite) b.glowSprite.setPosition(b.x, b.y);
     }
 
-    // Nudge kickoff team's forward slightly closer or keep clean center kickoff
     if (kickoffTeam === 'right') {
       const striker = this.bodies.find((b) => b.team === 'right' && b.slotIndex === 4);
       if (striker && striker.x > PITCH_BOUNDS.centerX + 55) {
@@ -227,12 +220,14 @@ export class MatchScene extends Phaser.Scene {
     this.prePauseState = this.state;
     this.state = 'PAUSED';
     this.dragState = null;
+    this.keysHeld.clear();
     this.aimGraphics.clear();
   }
 
   resumeMatch() {
     if (this.state !== 'PAUSED') return;
     this.state = this.prePauseState;
+    this.keysHeld.clear();
     if (this.state === 'AIMING' && this._isBotTurn()) {
       this._scheduleBotShot();
     }
@@ -245,9 +240,22 @@ export class MatchScene extends Phaser.Scene {
     }
     this.state = 'IDLE';
     this.dragState = null;
+    this.keysHeld.clear();
     this.aimGraphics.clear();
     this._hideAllGlows();
     this.applyFormationPositions('left');
+  }
+
+  fireCurrentShotFromUI() {
+    if (this.state === 'AIMING' && !this._isBotTurn()) {
+      this._fireKaiShot();
+    }
+  }
+
+  cyclePuckFromUI(dir = 1) {
+    if (this.state === 'AIMING' && !this._isBotTurn()) {
+      this._cycleSelectedPuck(dir);
+    }
   }
 
   _isBotTurn() {
@@ -266,10 +274,19 @@ export class MatchScene extends Phaser.Scene {
     if (this.callbacks.onTurnChange) {
       this.callbacks.onTurnChange(team, this._isBotTurn());
     }
+    this._emitAimTelemetry();
 
     if (this._isBotTurn()) {
       this._scheduleBotShot();
     }
+  }
+
+  _emitAimTelemetry() {
+    if (!this.callbacks.onAimUpdate) return;
+    const puck = this.bodies[this.kaiSelectedPuckIdx];
+    const slotNum = puck ? puck.slotIndex + 1 : 1;
+    const pct = Math.round(this.kaiAimPower * 100);
+    this.callbacks.onAimUpdate(slotNum, pct, this._isBotTurn());
   }
 
   _selectBestDefaultPuck(team) {
@@ -315,6 +332,7 @@ export class MatchScene extends Phaser.Scene {
   _enterSimulating() {
     this.state = 'SIMULATING';
     this.dragState = null;
+    this.keysHeld.clear();
     this.aimGraphics.clear();
     this._hideAllGlows();
   }
@@ -346,11 +364,8 @@ export class MatchScene extends Phaser.Scene {
 
       if (closest !== null) {
         this.kaiSelectedPuckIdx = closest;
-        this.dragState = {
-          puckIndex: closest,
-          pullX: 0,
-          pullY: 0,
-        };
+        this.dragState = { puckIndex: closest, pullX: 0, pullY: 0 };
+        this._emitAimTelemetry();
         soundEngine.playSelect();
       }
     });
@@ -367,6 +382,8 @@ export class MatchScene extends Phaser.Scene {
       }
       this.dragState.pullX = dx;
       this.dragState.pullY = dy;
+      this.kaiAimPower = Math.max(0.2, Math.min(1, len / PHYSICS.maxPullDist));
+      this._emitAimTelemetry();
     });
 
     this.input.on('pointerup', () => {
@@ -392,25 +409,22 @@ export class MatchScene extends Phaser.Scene {
   }
 
   _setupKeyboardInput() {
-    this.input.keyboard.on('keydown', (ev) => {
+    window.addEventListener('keydown', (ev) => {
       if (this.state !== 'AIMING' || this._isBotTurn()) return;
-      // Ignore keys if user is typing in an input or modal is open
-      if (ev.target && (ev.target.tagName === 'INPUT' || ev.target.tagName === 'TEXTAREA')) return;
+      if (this.callbacks.isModalOpen && this.callbacks.isModalOpen()) return;
 
       soundEngine.init();
       const k = ev.key;
 
-      if (k === 'Tab' || k === '0' || k === '*' || k === '#' || k === 'c' || k === 'C') {
+      if (k === '0' || k === '*' || k === '1' || k === '3' || k === 'Tab') {
         ev.preventDefault();
-        this._cycleSelectedPuck(1);
-        if (this.callbacks.onKeypadUsed) this.callbacks.onKeypadUsed();
+        this._cycleSelectedPuck(k === '1' ? -1 : 1);
         return;
       }
 
       if (k === 'Enter' || k === '5' || k === ' ') {
         ev.preventDefault();
         this._fireKaiShot();
-        if (this.callbacks.onKeypadUsed) this.callbacks.onKeypadUsed();
         return;
       }
 
@@ -422,19 +436,14 @@ export class MatchScene extends Phaser.Scene {
         k === '4' ||
         k === '6' ||
         k === '2' ||
-        k === '8' ||
-        k === 'a' ||
-        k === 'd' ||
-        k === 'w' ||
-        k === 's'
+        k === '8'
       ) {
         ev.preventDefault();
         this.keysHeld.add(k);
-        if (this.callbacks.onKeypadUsed) this.callbacks.onKeypadUsed();
       }
     });
 
-    this.input.keyboard.on('keyup', (ev) => {
+    window.addEventListener('keyup', (ev) => {
       this.keysHeld.delete(ev.key);
     });
   }
@@ -453,6 +462,7 @@ export class MatchScene extends Phaser.Scene {
     const ball = this.bodies.find((b) => b.isBall);
     const puck = this.bodies[this.kaiSelectedPuckIdx];
     this.kaiAimAngle = Math.atan2(ball.y - puck.y, ball.x - puck.x);
+    this._emitAimTelemetry();
     soundEngine.playSelect();
   }
 
@@ -525,7 +535,6 @@ export class MatchScene extends Phaser.Scene {
     const dt = delta / 1000;
 
     if (this.state === 'AIMING') {
-      // Turn countdown
       this.turnTimer = Math.max(0, this.turnTimer - dt);
       const secCeil = Math.ceil(this.turnTimer);
       if (secCeil <= 4 && secCeil > 0 && secCeil !== this.lastTickSecond) {
@@ -550,21 +559,28 @@ export class MatchScene extends Phaser.Scene {
         return;
       }
 
-      // Process held KaiOS D-pad / keyboard keys
       if (!this._isBotTurn()) {
-        const rotSpeed = 2.45 * dt;
+        const rotSpeed = 2.4 * dt;
         const pwrSpeed = 0.72 * dt;
-        if (this.keysHeld.has('ArrowLeft') || this.keysHeld.has('4') || this.keysHeld.has('a')) {
+        let changed = false;
+        if (this.keysHeld.has('ArrowLeft') || this.keysHeld.has('4')) {
           this.kaiAimAngle -= rotSpeed;
+          changed = true;
         }
-        if (this.keysHeld.has('ArrowRight') || this.keysHeld.has('6') || this.keysHeld.has('d')) {
+        if (this.keysHeld.has('ArrowRight') || this.keysHeld.has('6')) {
           this.kaiAimAngle += rotSpeed;
+          changed = true;
         }
-        if (this.keysHeld.has('ArrowUp') || this.keysHeld.has('2') || this.keysHeld.has('w')) {
+        if (this.keysHeld.has('ArrowUp') || this.keysHeld.has('2')) {
           this.kaiAimPower = Math.min(1, this.kaiAimPower + pwrSpeed);
+          changed = true;
         }
-        if (this.keysHeld.has('ArrowDown') || this.keysHeld.has('8') || this.keysHeld.has('s')) {
-          this.kaiAimPower = Math.max(0.2, this.kaiAimPower - pwrSpeed);
+        if (this.keysHeld.has('ArrowDown') || this.keysHeld.has('8')) {
+          this.kaiAimPower = Math.max(0.25, this.kaiAimPower - pwrSpeed);
+          changed = true;
+        }
+        if (changed) {
+          this._emitAimTelemetry();
         }
       }
 
@@ -599,7 +615,7 @@ export class MatchScene extends Phaser.Scene {
       if (b.team === this.currentTurn) {
         b.glowSprite.setVisible(true);
         b.glowSprite.setPosition(b.x, b.y);
-        b.glowSprite.setScale(i === this.kaiSelectedPuckIdx && !this._isBotTurn() ? pulse * 1.08 : pulse * 0.94);
+        b.glowSprite.setScale(i === this.kaiSelectedPuckIdx && !this._isBotTurn() ? pulse * 1.1 : pulse * 0.94);
       } else {
         b.glowSprite.setVisible(false);
       }
@@ -610,7 +626,6 @@ export class MatchScene extends Phaser.Scene {
     this.aimGraphics.clear();
     if (this._isBotTurn()) return;
 
-    // 1. If mouse/touch dragging
     if (this.dragState) {
       const puck = this.bodies[this.dragState.puckIndex];
       const pullDist = Math.hypot(this.dragState.pullX, this.dragState.pullY);
@@ -621,7 +636,6 @@ export class MatchScene extends Phaser.Scene {
       return;
     }
 
-    // 2. Otherwise show subtle KaiOS / active selection ring + directional preview
     const sel = this.bodies[this.kaiSelectedPuckIdx];
     if (sel && sel.team === this.currentTurn) {
       this._renderAimVisual(sel, this.kaiAimAngle, this.kaiAimPower, true, true);
@@ -638,35 +652,31 @@ export class MatchScene extends Phaser.Scene {
           ? 0xfacc15
           : 0xef4444;
 
-    // Power ring around puck
-    g.lineStyle(isKeyboardCursor ? 3 : 4, color, isKeyboardCursor ? 0.82 : 0.95);
+    g.lineStyle(isKeyboardCursor ? 3.5 : 4, color, 0.95);
     g.strokeCircle(puck.x, puck.y, puck.radius + 5 + powerRatio * 14);
 
     if (!isReady) return;
 
-    // Forward dotted aim line & arrowhead
-    const arrowLen = 36 + powerRatio * 100;
+    const arrowLen = 38 + powerRatio * 102;
     const endX = puck.x + Math.cos(angle) * arrowLen;
     const endY = puck.y + Math.sin(angle) * arrowLen;
 
-    // Cartoon dark outline behind aim dots
     const steps = 6;
     for (let i = 1; i <= steps; i++) {
       const t = i / steps;
       const dx = puck.x + Math.cos(angle) * (puck.radius + 8 + t * (arrowLen - puck.radius - 8));
       const dy = puck.y + Math.sin(angle) * (puck.radius + 8 + t * (arrowLen - puck.radius - 8));
-      const dotR = 4.2 - t * 1.4;
-      g.fillStyle(0x1e293b, 0.85);
-      g.fillCircle(dx, dy, dotR + 1.5);
+      const dotR = 4.4 - t * 1.4;
+      g.fillStyle(0x1e293b, 0.88);
+      g.fillCircle(dx, dy, dotR + 1.6);
       g.fillStyle(color, 1);
       g.fillCircle(dx, dy, dotR);
     }
 
-    // Arrowhead
-    const headLen = 12;
+    const headLen = 13;
     const a1 = angle + Math.PI * 0.78;
     const a2 = angle - Math.PI * 0.78;
-    g.fillStyle(0x1e293b, 0.9);
+    g.fillStyle(0x1e293b, 0.92);
     g.fillTriangle(
       endX + Math.cos(angle) * 5,
       endY + Math.sin(angle) * 5,
@@ -685,7 +695,6 @@ export class MatchScene extends Phaser.Scene {
       endY + Math.sin(a2) * headLen
     );
 
-    // If dragging, also draw slingshot tail
     if (!isKeyboardCursor && this.dragState) {
       const tailX = puck.x - this.dragState.pullX;
       const tailY = puck.y - this.dragState.pullY;

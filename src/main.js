@@ -29,7 +29,18 @@ const config = {
 
 const game = new Phaser.Game(config);
 
-// Wait until scene is created/ready, then bind HUD
 game.events.once('ready', () => {
   createHudController(matchScene);
+
+  const stageEl = document.getElementById('game-stage');
+  if (stageEl && typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(() => {
+      game.scale.refresh();
+    });
+    ro.observe(stageEl);
+  } else {
+    window.addEventListener('resize', () => {
+      game.scale.refresh();
+    });
+  }
 });
