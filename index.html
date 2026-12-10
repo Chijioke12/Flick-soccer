@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>Toy Flick Soccer</title>
+    <meta
+      name="description"
+      content="A cartoon toy tabletop flick-soccer game built with Phaser, vanilla JavaScript, and pure CSS, optimized for KaiOS and desktop/touch play."
+    />
+    <meta property="og:title" content="Toy Flick Soccer" />
+    <meta
+      property="og:description"
+      content="A cartoon toy tabletop flick-soccer game built with Phaser, vanilla JavaScript, and pure CSS, optimized for KaiOS and desktop/touch play."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <div id="app">
+      <!-- Top HUD Bar (matches tabletop soccer scoreboard layout) -->
+      <header id="hud-bar" class="hud-bar hidden" aria-label="Match Scoreboard">
+        <!-- Left Player (Blue / Home) -->
+        <div class="player-side player-left">
+          <div class="avatar-wrap">
+            <canvas id="avatar-left" class="avatar-canvas" width="56" height="56"></canvas>
+            <span id="flag-left" class="flag-badge" title="Home Flag"></span>
+            <span id="bubble-left" class="speech-bubble hidden"></span>
+          </div>
+          <div class="cleat-badge" aria-hidden="true">
+            <svg viewBox="0 0 32 24" class="cleat-svg">
+              <path d="M3 16 L8 6 L15 7 L18 12 L28 14 C30 14.5 30 18 27 18.5 L4 19 C2.5 19 2 17 3 16 Z" fill="#8b4513" stroke="#2c1608" stroke-width="2" stroke-linejoin="round"/>
+              <path d="M12 9 L16 14 M15 8 L19 13" stroke="#fef3c7" stroke-width="1.8" stroke-linecap="round"/>
+              <circle cx="7" cy="20.5" r="1.5" fill="#e2e8f0" stroke="#1e293b" stroke-width="1"/>
+              <circle cx="15" cy="20.5" r="1.5" fill="#e2e8f0" stroke="#1e293b" stroke-width="1"/>
+              <circle cx="24" cy="20.5" r="1.5" fill="#e2e8f0" stroke="#1e293b" stroke-width="1"/>
+            </svg>
+          </div>
+          <div class="player-meta">
+            <div class="player-row">
+              <span id="name-left" class="player-name">Guest_2168</span>
+              <span id="level-left" class="player-level">LV 4</span>
+              <span id="turn-arrow-left" class="turn-arrow active" aria-label="Your turn"></span>
+            </div>
+            <div class="turn-track">
+              <div id="timer-bar-left" class="turn-fill"></div>
+            </div>
+            <div class="quick-actions">
+              <button id="btn-chat" class="mini-toy-btn" type="button" title="Quick Chat" aria-label="Quick Chat">
+                <svg viewBox="0 0 24 24" class="mini-icon">
+                  <path d="M4 5h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 3v-3H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z" fill="#fff" stroke="#1e293b" stroke-width="2" stroke-linejoin="round"/>
+                  <circle cx="8" cy="11.5" r="1.2" fill="#1e293b"/>
+                  <circle cx="12" cy="11.5" r="1.2" fill="#1e293b"/>
+                  <circle cx="16" cy="11.5" r="1.2" fill="#1e293b"/>
+                </svg>
+                <span class="caret">▼</span>
+              </button>
+              <button id="btn-emoji" class="mini-toy-btn" type="button" title="Emoji Reaction" aria-label="Emoji Reaction">
+                <svg viewBox="0 0 24 24" class="mini-icon">
+                  <circle cx="12" cy="12" r="9" fill="#fde047" stroke="#1e293b" stroke-width="2"/>
+                  <circle cx="9" cy="10" r="1.3" fill="#1e293b"/>
+                  <circle cx="15" cy="10" r="1.3" fill="#1e293b"/>
+                  <path d="M8.5 14.5c1 1.8 6 1.8 7 0" fill="none" stroke="#1e293b" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+                <span class="caret">▼</span>
+              </button>
+            </div>
+          </div>
+          <div id="score-left" class="score-box">0</div>
+        </div>
+
+        <!-- Center Pot -->
+        <div class="pot-center" title="Match Prize Pot">
+          <div class="coin-stack" aria-hidden="true">
+            <svg viewBox="0 0 36 28" class="coin-svg">
+              <ellipse cx="14" cy="21" rx="9" ry="4" fill="#d97706" stroke="#451a03" stroke-width="1.6"/>
+              <ellipse cx="14" cy="17" rx="9" ry="4" fill="#fbbf24" stroke="#451a03" stroke-width="1.6"/>
+              <ellipse cx="14" cy="13" rx="9" ry="4" fill="#fde047" stroke="#451a03" stroke-width="1.6"/>
+              <ellipse cx="23" cy="22" rx="8" ry="3.5" fill="#d97706" stroke="#451a03" stroke-width="1.6"/>
+              <ellipse cx="23" cy="18" rx="8" ry="3.5" fill="#fde047" stroke="#451a03" stroke-width="1.6"/>
+            </svg>
+          </div>
+          <div id="pot-amount" class="pot-value">200</div>
+        </div>
+
+        <!-- Right Player (Red / Away) -->
+        <div class="player-side player-right">
+          <div id="score-right" class="score-box">0</div>
+          <div class="player-meta player-meta-right">
+            <div class="player-row player-row-right">
+              <span id="turn-arrow-right" class="turn-arrow" aria-label="Opponent turn"></span>
+              <span id="level-right" class="player-level">LV 1</span>
+              <span id="name-right" class="player-name">Boris</span>
+            </div>
+            <div class="turn-track">
+              <div id="timer-bar-right" class="turn-fill turn-fill-right"></div>
+            </div>
+            <div id="turn-status-label" class="turn-status-text">Your Turn</div>
+          </div>
+          <div class="cleat-badge cleat-flipped" aria-hidden="true">
+            <svg viewBox="0 0 32 24" class="cleat-svg">
+              <path d="M3 16 L8 6 L15 7 L18 12 L28 14 C30 14.5 30 18 27 18.5 L4 19 C2.5 19 2 17 3 16 Z" fill="#8b4513" stroke="#2c1608" stroke-width="2" stroke-linejoin="round"/>
+              <path d="M12 9 L16 14 M15 8 L19 13" stroke="#fef3c7" stroke-width="1.8" stroke-linecap="round"/>
+              <circle cx="7" cy="20.5" r="1.5" fill="#e2e8f0" stroke="#1e293b" stroke-width="1"/>
+              <circle cx="15" cy="20.5" r="1.5" fill="#e2e8f0" stroke="#1e293b" stroke-width="1"/>
+              <circle cx="24" cy="20.5" r="1.5" fill="#e2e8f0" stroke="#1e293b" stroke-width="1"/>
+            </svg>
+          </div>
+          <div class="avatar-wrap">
+            <canvas id="avatar-right" class="avatar-canvas" width="56" height="56"></canvas>
+            <span id="flag-right" class="flag-badge flag-right" title="Away Flag"></span>
+            <span id="bubble-right" class="speech-bubble speech-bubble-right hidden"></span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Popover menus for Quick Chat & Emoji -->
+      <div id="popover-chat" class="toy-popover hidden" role="menu"></div>
+      <div id="popover-emoji" class="toy-popover hidden" role="menu"></div>
+
+      <!-- Phaser Canvas Stage -->
+      <main id="game-stage" class="game-stage"></main>
+
+      <!-- Floating Bottom Corner Buttons (matching screenshot) -->
+      <button id="btn-menu" class="corner-toy-btn corner-left hidden" type="button" title="Game Menu (Q / SoftLeft)" aria-label="Game Menu">
+        <svg viewBox="0 0 24 24" class="corner-icon">
+          <line x1="4" y1="6" x2="20" y2="6" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+          <line x1="4" y1="12" x2="20" y2="12" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+          <line x1="4" y1="18" x2="20" y2="18" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+      </button>
+
+      <button id="btn-tactics" class="corner-toy-btn corner-right hidden" type="button" title="Formation Tactics (E / SoftRight)" aria-label="Formation Tactics">
+        <svg viewBox="0 0 24 24" class="corner-icon">
+          <path d="M5 6l4 4M9 6L5 10" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+          <circle cx="17" cy="17" r="2.6" fill="none" stroke="#ffffff" stroke-width="2.5"/>
+          <path d="M11 16c2.5-1 3.5-4.5 5-8l2 2m-2-2l-2.5 1" fill="none" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+
+      <!-- Compact KaiOS Keypad Hint Strip (shown only when keypad is used or on compact screens) -->
+      <div id="kaios-bar" class="kaios-bar hidden">
+        <span class="kai-soft-left">Menu [Q]</span>
+        <span id="kai-center-hint" class="kai-center">Arrows: Aim/Power · Tab: Puck · OK: Flick</span>
+        <span class="kai-soft-right">Tactics [E]</span>
+      </div>
+
+      <!-- Toast Message ("You ran out of time", "Formation Updated", etc.) -->
+      <div id="game-toast" class="game-toast hidden" role="status"></div>
+
+      <!-- Goal / Match Banner Overlay -->
+      <div id="goal-banner" class="goal-banner hidden">
+        <div id="goal-banner-title" class="goal-title">GOAL!</div>
+        <div id="goal-banner-sub" class="goal-sub">Blue Team Scores!</div>
+      </div>
+
+      <!-- Title / Setup Modal -->
+      <section id="screen-title" class="modal-backdrop" aria-label="Game Setup">
+        <div class="toy-card title-card">
+          <div class="title-header">
+            <div class="title-ball-badge" aria-hidden="true">
+              <svg viewBox="0 0 48 48" class="title-ball-svg">
+                <circle cx="24" cy="24" r="21" fill="#ffffff" stroke="#1e293b" stroke-width="3.5"/>
+                <polygon points="24,14 32,20 29,29 19,29 16,20" fill="#1e293b"/>
+                <path d="M24,14 V4 M32,20 L43,17 M29,29 L36,40 M19,29 L12,40 M16,20 L5,17" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div>
+              <h1 class="game-title">Toy Flick Soccer</h1>
+              <p class="game-subtitle">Tabletop Cap Football · KaiOS &amp; Touch</p>
+            </div>
+            <div class="profile-coins" title="Your Toy Coins">
+              <span class="coin-dot"></span>
+              <span id="menu-coins">1,200</span>
+            </div>
+          </div>
+
+          <div class="setup-grid">
+            <div class="setup-group">
+              <label class="setup-label">Match Mode</label>
+              <div id="opt-mode" class="seg-group" role="group" aria-label="Match Mode">
+                <button type="button" class="seg-btn active" data-val="ai">vs Bot</button>
+                <button type="button" class="seg-btn" data-val="pvp">2P Local</button>
+              </div>
+            </div>
+
+            <div class="setup-group" id="group-difficulty">
+              <label class="setup-label">Bot Skill</label>
+              <div id="opt-diff" class="seg-group" role="group" aria-label="Bot Difficulty">
+                <button type="button" class="seg-btn" data-val="easy">Easy</button>
+                <button type="button" class="seg-btn active" data-val="normal">Normal</button>
+                <button type="button" class="seg-btn" data-val="pro">Pro</button>
+              </div>
+            </div>
+
+            <div class="setup-group">
+              <label class="setup-label">Goals to Win</label>
+              <div id="opt-goals" class="seg-group" role="group" aria-label="Goals to Win">
+                <button type="button" class="seg-btn active" data-val="2">2</button>
+                <button type="button" class="seg-btn" data-val="3">3</button>
+                <button type="button" class="seg-btn" data-val="5">5</button>
+              </div>
+            </div>
+
+            <div class="setup-group">
+              <label class="setup-label">Toy Stadium</label>
+              <div id="opt-arena" class="seg-group" role="group" aria-label="Stadium Theme">
+                <button type="button" class="seg-btn active" data-val="golden">Golden Turf</button>
+                <button type="button" class="seg-btn" data-val="emerald">Emerald Park</button>
+                <button type="button" class="seg-btn" data-val="arcade">Toy Rink</button>
+              </div>
+            </div>
+
+            <div class="setup-group">
+              <label class="setup-label">Your Team Kit</label>
+              <div id="opt-kit" class="seg-group" role="group" aria-label="Team Kit">
+                <button type="button" class="seg-btn active" data-val="blue">Royal Star</button>
+                <button type="button" class="seg-btn" data-val="green">Forest Star</button>
+                <button type="button" class="seg-btn" data-val="orange">Sunset Star</button>
+              </div>
+            </div>
+
+            <div class="setup-group">
+              <label class="setup-label" for="input-player-name">Your Name</label>
+              <input id="input-player-name" class="toy-input" type="text" maxlength="14" value="Guest_2168" />
+            </div>
+          </div>
+
+          <div class="controls-legend">
+            <span><strong>Mouse / Touch:</strong> Drag puck back &amp; release to flick</span>
+            <span>·</span>
+            <span><strong>KaiOS D-Pad:</strong> Left/Right aim · Up/Down power · Tab/0 switch puck · Enter/5 shoot</span>
+          </div>
+
+          <div class="title-actions">
+            <button id="btn-start-match" class="primary-toy-btn" type="button">Kick Off Match (Pot 200)</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pause / In-Game Menu Modal -->
+      <section id="modal-menu" class="modal-backdrop hidden" aria-label="Pause Menu">
+        <div class="toy-card small-card">
+          <h2 class="modal-title">Match Menu</h2>
+          <div class="menu-stats-row">
+            <span>Wins: <strong id="stat-wins">0</strong></span>
+            <span>·</span>
+            <span>Goals: <strong id="stat-goals">0</strong></span>
+            <span>·</span>
+            <span>Coins: <strong id="stat-coins">1,200</strong></span>
+          </div>
+          <div class="modal-btn-stack">
+            <button id="btn-resume" class="primary-toy-btn" type="button">Resume Match</button>
+            <button id="btn-toggle-sound" class="secondary-toy-btn" type="button">Sound: On</button>
+            <button id="btn-toggle-kaios" class="secondary-toy-btn" type="button">Keypad Hints: Auto</button>
+            <button id="btn-restart-match" class="secondary-toy-btn" type="button">Restart Match</button>
+            <button id="btn-quit-menu" class="danger-toy-btn" type="button">Back to Setup</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Formation / Tactics Modal -->
+      <section id="modal-tactics" class="modal-backdrop hidden" aria-label="Formation Selector">
+        <div class="toy-card small-card">
+          <h2 class="modal-title">Team Formation</h2>
+          <p class="modal-desc">Applied on the next kickoff or reset.</p>
+          <div id="formation-list" class="formation-grid"></div>
+          <div class="modal-btn-stack">
+            <button id="btn-close-tactics" class="primary-toy-btn" type="button">Done</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Match Over Modal -->
+      <section id="modal-gameover" class="modal-backdrop hidden" aria-label="Match Result">
+        <div class="toy-card small-card">
+          <div id="gameover-trophy" class="trophy-badge">🏆</div>
+          <h2 id="gameover-title" class="modal-title">You Won!</h2>
+          <p id="gameover-score" class="gameover-score">2 - 0</p>
+          <p id="gameover-reward" class="gameover-reward">+200 Toy Coins · +45 XP</p>
+          <div class="modal-btn-stack">
+            <button id="btn-play-again" class="primary-toy-btn" type="button">Play Again</button>
+            <button id="btn-gameover-setup" class="secondary-toy-btn" type="button">Change Setup</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "name": "Toy Flick Soccer",
+  "description": "A cartoon toy tabletop flick-soccer game built with Phaser, vanilla JavaScript, and pure CSS, optimized for KaiOS and desktop/touch play.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
